@@ -1,0 +1,254 @@
+export interface JobItemCreateInput {
+    jobId: number;
+    pricebookItemId?: number;
+    name: string;
+    description?: string;
+    quantity: number;
+    price: number;
+    cost?: number;
+    isTaxable?: boolean;
+    isService?: boolean;
+    discount?: number;
+    taxRateId?: number;
+}
+export interface JobItemUpdateInput {
+    name?: string;
+    description?: string;
+    quantity?: number;
+    price?: number;
+    cost?: number;
+    isTaxable?: boolean;
+    isService?: boolean;
+    discount?: number;
+    taxRateId?: number | null;
+}
+export declare class JobItemService {
+    getJobItems(jobId: number): Promise<({
+        pricebookItem: {
+            name: string;
+            id: number;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            companyId: number;
+            description: string | null;
+            type: string;
+            price: number;
+            brand: string | null;
+            category: string | null;
+            cost: number;
+            isBookable: boolean;
+            isInventoried: boolean;
+            isTaxable: boolean;
+            modelNumber: string | null;
+        } | null;
+        taxRate: {
+            name: string;
+            id: number;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            companyId: number;
+            description: string | null;
+            isDefault: boolean;
+            rate: number;
+            isGrouped: boolean;
+            agencyInfo: string | null;
+        } | null;
+    } & {
+        name: string;
+        id: number;
+        createdAt: Date;
+        updatedAt: Date;
+        jobId: number;
+        description: string | null;
+        total: number;
+        quantity: number;
+        pricebookItemId: number | null;
+        balance: number;
+        taxRateId: number | null;
+        price: number;
+        cost: number;
+        isTaxable: boolean;
+        isService: boolean;
+        discount: number | null;
+        netTotal: number;
+        taxAmount: number;
+        amountPaid: number;
+        netBalance: number;
+    })[]>;
+    getJobItem(id: number): Promise<{
+        pricebookItem: {
+            name: string;
+            id: number;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            companyId: number;
+            description: string | null;
+            type: string;
+            price: number;
+            brand: string | null;
+            category: string | null;
+            cost: number;
+            isBookable: boolean;
+            isInventoried: boolean;
+            isTaxable: boolean;
+            modelNumber: string | null;
+        } | null;
+        taxRate: {
+            name: string;
+            id: number;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            companyId: number;
+            description: string | null;
+            isDefault: boolean;
+            rate: number;
+            isGrouped: boolean;
+            agencyInfo: string | null;
+        } | null;
+    } & {
+        name: string;
+        id: number;
+        createdAt: Date;
+        updatedAt: Date;
+        jobId: number;
+        description: string | null;
+        total: number;
+        quantity: number;
+        pricebookItemId: number | null;
+        balance: number;
+        taxRateId: number | null;
+        price: number;
+        cost: number;
+        isTaxable: boolean;
+        isService: boolean;
+        discount: number | null;
+        netTotal: number;
+        taxAmount: number;
+        amountPaid: number;
+        netBalance: number;
+    }>;
+    addJobItem(data: JobItemCreateInput): Promise<{
+        pricebookItem: {
+            name: string;
+            id: number;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            companyId: number;
+            description: string | null;
+            type: string;
+            price: number;
+            brand: string | null;
+            category: string | null;
+            cost: number;
+            isBookable: boolean;
+            isInventoried: boolean;
+            isTaxable: boolean;
+            modelNumber: string | null;
+        } | null;
+        taxRate: {
+            name: string;
+            id: number;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            companyId: number;
+            description: string | null;
+            isDefault: boolean;
+            rate: number;
+            isGrouped: boolean;
+            agencyInfo: string | null;
+        } | null;
+    } & {
+        name: string;
+        id: number;
+        createdAt: Date;
+        updatedAt: Date;
+        jobId: number;
+        description: string | null;
+        total: number;
+        quantity: number;
+        pricebookItemId: number | null;
+        balance: number;
+        taxRateId: number | null;
+        price: number;
+        cost: number;
+        isTaxable: boolean;
+        isService: boolean;
+        discount: number | null;
+        netTotal: number;
+        taxAmount: number;
+        amountPaid: number;
+        netBalance: number;
+    }>;
+    private calculateItemTotal;
+    updateJobItem(id: number, data: JobItemUpdateInput): Promise<{
+        pricebookItem: {
+            name: string;
+            id: number;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            companyId: number;
+            description: string | null;
+            type: string;
+            price: number;
+            brand: string | null;
+            category: string | null;
+            cost: number;
+            isBookable: boolean;
+            isInventoried: boolean;
+            isTaxable: boolean;
+            modelNumber: string | null;
+        } | null;
+        taxRate: {
+            name: string;
+            id: number;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            companyId: number;
+            description: string | null;
+            isDefault: boolean;
+            rate: number;
+            isGrouped: boolean;
+            agencyInfo: string | null;
+        } | null;
+    } & {
+        name: string;
+        id: number;
+        createdAt: Date;
+        updatedAt: Date;
+        jobId: number;
+        description: string | null;
+        total: number;
+        quantity: number;
+        pricebookItemId: number | null;
+        balance: number;
+        taxRateId: number | null;
+        price: number;
+        cost: number;
+        isTaxable: boolean;
+        isService: boolean;
+        discount: number | null;
+        netTotal: number;
+        taxAmount: number;
+        amountPaid: number;
+        netBalance: number;
+    }>;
+    deleteJobItem(id: number): Promise<{
+        success: boolean;
+        jobId: number;
+    }>;
+    updateJobTotals(jobId: number): Promise<{
+        subtotal: number;
+        tax: number;
+        total: number;
+        balance: number;
+    }>;
+    updateAllItemsTaxRate(jobId: number, taxRateId: number): Promise<void>;
+}

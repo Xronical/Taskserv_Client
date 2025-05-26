@@ -1,0 +1,37 @@
+// This is a manual patch for the JobController findById method in job.controller.ts
+// Due to TypeScript issues with job.items property, add this code manually
+
+// In the findById method, make these changes:
+
+// 1. Add type assertion for items
+const jobWithItems = job as any;
+
+// 2. Replace this line:
+console.log(`Job found: ${job.title}, Has items: ${job.items?.length || 0}`);
+
+// With this line:
+console.log(`Job found: ${job.title}, Has items: ${jobWithItems.items?.length || 0}`);
+
+// 3. Replace this section:
+if (job.items && job.items.length > 0) {
+  console.log(`First job item: ${JSON.stringify({
+    id: job.items[0].id,
+    name: job.items[0].name,
+    price: job.items[0].price,
+    hasTaxRate: !!job.items[0].taxRate
+  })}`);
+} else {
+  console.log('Job has no items, will need to fetch them separately');
+}
+
+// With this section:
+if (jobWithItems.items && jobWithItems.items.length > 0) {
+  console.log(`First job item: ${JSON.stringify({
+    id: jobWithItems.items[0].id,
+    name: jobWithItems.items[0].name,
+    price: jobWithItems.items[0].price,
+    hasTaxRate: !!jobWithItems.items[0].taxRate
+  })}`);
+} else {
+  console.log('Job has no items, will need to fetch them separately');
+}

@@ -1,0 +1,222 @@
+import { prisma } from '../config/prisma';
+import { Invoice, Prisma, PaymentMethod, InvoiceStatus } from '@prisma/client';
+
+export class InvoiceService {
+  static async create(data: Prisma.InvoiceCreateInput): Promise<Invoice> {
+    // Generate a unique invoice number if not provided
+    if (!data.invoiceNumber) {
+      data.invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}`;
+    }
+    
+    return prisma.invoice.create({ 
+      data,
+      include: {
+        client: true,
+        job: true,
+        items: true
+      }
+    });
+  }
+
+  static async createFromJob(jobId: number, companyId: number): Promise<Invoice> {
+    const job = await prisma.job.findFirst({
+      where: {
+        id: jobId,
+        companyId
+      },
+      include: {
+        items: {
+          include: {
+            pricebookItem: true,
+            taxRate: true
+          }
+        },
+        client: true,
+        taxRate: true
+      }
+    });
+
+    if (!job) {
+      throw new Error('Job not found');
+    }
+
+    // Check if job already has an invoice
+    const existingInvoice = await prisma.invoice.findFirst({
+      where: { jobId: job.id }
+    });
+
+    if (existingInvoice) {
+      throw new Error('This job already has an invoice');
+    }
+
+    // Get default template if any
+    const defaultTemplate = await prisma.invoiceTemplate.findFirst({
+      where: { companyId, isDefault: true },
+    });
+
+    // Calculate totals from job items
+    const subtotal = job.subtotal || 
+      job.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const tax = job.tax || 
+      job.items.reduce((sum, item) => sum + (item.taxAmount || 0), 0);
+    const total = job.total || subtotal + tax;
+
+    // Create the invoice
+    const invoice = await prisma.invoice.create({
+      data: {
+        invoiceNumber: `INV-${Date.now().toString(36).toUpperCase()}`,
+        subtotal,
+        tax,
+        total,
+        balance: total, // Initially, balance equals total
+        job: { connect: { id: job.id } },
+        client: { connect: { id: job.clientId } },
+        company: { connect: { id: job.companyId } },
+        dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // Default: 30 days
+        status: 'Draft',
+        template: defaultTemplate ? { connect: { id: defaultTemplate.id } } : undefined
+      },
+      include: {
+        client: true,
+        job: true,
+        items: true
+      }
+    });
+
+    // Create invoice items from job items
+    if (job.items && job.items.length > 0) {
+      const invoiceItems = job.items.map(item => ({
+        name: item.name,
+        description: item.description || undefined,
+        quantity: item.quantity,
+        price: item.price,
+        discount: item.discount || 0,
+        tax: item.taxAmount || 0,
+        taxRateId: item.taxRateId || undefined,
+        subtotal: item.netTotal || (item.price * item.quantity),
+        total: item.total || (item.price * item.quantity + (item.taxAmount || 0)),
+        invoiceId: invoice.id,
+        pricebookItemId: item.pricebookItemId || undefined,
+      }));
+
+      await prisma.invoiceItem.createMany({
+        data: invoiceItems,
+      });
+    }
+
+    return invoice;
+  }
+
+  static async findAll(companyId: number): Promise<Invoice[]> {
+    return prisma.invoice.findMany({
+      where: { companyId },
+      include: {
+        client: true,
+        job: true,
+        items: true
+      },
+      orderBy: { issuedAt: 'desc' }
+    });
+  }
+
+  static async findById(id: number, companyId: number): Promise<Invoice | null> {
+    return prisma.invoice.findFirst({
+      where: { 
+        id,
+        companyId
+      },
+      include: {
+        client: true,
+        job: true,
+        items: true
+      }
+    });
+  }
+
+  static async update(
+    id: number, 
+    companyId: number, 
+    data: Prisma.InvoiceUpdateInput,
+    items?: Array<{ name: string; quantity: number; price: number }>
+  ): Promise<Invoice> {
+    // First find the invoice to ensure it exists and belongs to the company
+    const invoice = await prisma.invoice.findFirst({
+      where: { id, companyId }
+    });
+
+    if (!invoice) {
+      throw new Error('Invoice not found');
+    }
+
+    // For items handling, we'll use separate operations
+    if (items) {
+      // Delete existing items
+      await prisma.invoiceItem.deleteMany({
+        where: { invoiceId: id }
+      });
+      
+      // Create new items
+      for (const item of items) {
+        await prisma.invoiceItem.create({
+          data: {
+            name: item.name,
+            quantity: item.quantity,
+            price: item.price,
+            invoice: { connect: { id } }
+          }
+        });
+      }
+    }
+
+    // Update the invoice itself
+    return prisma.invoice.update({
+      where: { id },
+      data,
+      include: {
+        client: true,
+        job: true,
+        items: true
+      }
+    });
+  }
+
+  static async updatePaymentMethod(
+    id: number,
+    companyId: number,
+    method: PaymentMethod
+  ): Promise<Invoice> {
+    // First check if invoice exists and belongs to company
+    const invoice = await prisma.invoice.findFirst({
+      where: { id, companyId }
+    });
+
+    if (!invoice) {
+      throw new Error('Invoice not found');
+    }
+
+    return prisma.invoice.update({
+      where: { id },
+      data: { method }
+    });
+  }
+
+  static async delete(id: number, companyId: number): Promise<Invoice> {
+    // First check if invoice exists and belongs to company
+    const invoice = await prisma.invoice.findFirst({
+      where: { id, companyId }
+    });
+
+    if (!invoice) {
+      throw new Error('Invoice not found');
+    }
+
+    // Delete related invoice items first to avoid foreign key constraints
+    await prisma.invoiceItem.deleteMany({
+      where: { invoiceId: id }
+    });
+
+    return prisma.invoice.delete({
+      where: { id }
+    });
+  }
+}

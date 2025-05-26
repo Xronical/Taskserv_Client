@@ -1,0 +1,20 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const invoiceController_1 = __importDefault(require("../controllers/invoiceController"));
+const auth_1 = require("../middleware/auth");
+const router = (0, express_1.Router)();
+router.use(auth_1.authenticateUser);
+router.post('/', invoiceController_1.default.createInvoiceFromJob);
+router.post('/from-job/:jobId', invoiceController_1.default.createInvoiceFromJob);
+router.get('/', invoiceController_1.default.getInvoices);
+router.get('/:id', invoiceController_1.default.getInvoiceById);
+router.get('/:id/pdf', invoiceController_1.default.generatePDF);
+router.put('/:id', invoiceController_1.default.updateInvoice);
+router.post('/:id/mark-sent', invoiceController_1.default.markAsSent);
+router.post('/:id/email', invoiceController_1.default.sendInvoiceEmail);
+router.delete('/:id', invoiceController_1.default.deleteInvoice);
+exports.default = router;
