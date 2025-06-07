@@ -1,0 +1,540 @@
+/* Custom styling for Calendar component */
+
+/* Apply calendar settings for visible hours */
+.rbc-calendar {
+  --calendar-min-time: '07:00';
+  --calendar-max-time: '19:00';
+}
+
+/* Calendar container */
+.rbc-calendar {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: white;
+  border-radius: 0.75rem;
+  box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.1), 0 4px 12px -2px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+/* Event styling */
+.rbc-event {
+  border-radius: 3px !important;
+  padding: 1px 4px !important;
+  background-color: #3b82f6;
+  font-size: 0.7rem;
+  border: none !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: all 0.2s ease;
+  margin-bottom: 1px !important;
+  position: relative;
+  overflow: visible !important;
+  border-left: 2px solid rgba(255, 255, 255, 0.4) !important;
+  min-height: 18px !important;
+}
+
+/* Drag and drop styling */
+.rbc-addons-dnd-dragging {
+  cursor: grabbing !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3) !important;
+  opacity: 0.8 !important;
+  transform: scale(1.05) !important;
+  z-index: 1000 !important;
+}
+
+.rbc-addons-dnd-drag-preview {
+  opacity: 0.7 !important;
+  pointer-events: none !important;
+}
+
+/* Add styles for resizing */
+.rbc-addons-dnd-resizing {
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5) !important;
+  opacity: 0.8 !important;
+}
+
+/* Drop target indicator */
+.rbc-addons-dnd-over {
+  background-color: rgba(59, 130, 246, 0.1) !important;
+}
+
+.rbc-event:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 2px 0 0 2px;
+}
+
+.rbc-event:hover {
+  transform: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  z-index: 10;
+}
+
+/* Month view specific styles */
+.rbc-month-view .rbc-event {
+  padding: 0px 3px !important;
+  min-height: 16px !important;
+  font-size: 0.65rem !important;
+  line-height: 1.2 !important;
+  margin-bottom: 0 !important;
+}
+
+/* For very small month cells - just show a colored block with no text */
+@media (max-width: 768px) {
+  .rbc-month-view .rbc-event-content {
+    max-height: 20px;
+    overflow: hidden;
+  }
+  
+  .rbc-month-view .rbc-event.rbc-event-continues-after {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+  }
+  
+  .rbc-month-view .rbc-event.rbc-event-continues-prior {
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+  }
+}
+
+.rbc-event.job-completed:after {
+  content: '✓';
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 9px;
+}
+
+.rbc-event.job-progress {
+  background: #3b82f6 !important; /* Blue */
+  border-left: 3px solid #2563eb !important;
+  animation: pulse-blue 2s infinite;
+}
+
+@keyframes pulse-blue {
+  0% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.3);
+  }
+  70% {
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+  }
+}
+
+.rbc-event.job-scheduled {
+  background: #8b5cf6 !important; /* Purple */
+  border-left: 3px solid #7c3aed !important;
+}
+
+.rbc-event.job-unscheduled {
+  background: #6b7280 !important; /* Gray */
+  border-left: 3px solid #4b5563 !important;
+  opacity: 0.8;
+}
+
+.rbc-event.job-cancelled {
+  background: #ef4444 !important; /* Red */
+  border-left: 3px solid #dc2626 !important;
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+/* Header row */
+.rbc-header {
+  padding: 16px 3px !important;
+  font-weight: 600;
+  color: #1e3a8a;
+  background: linear-gradient(to bottom, #f9fafb, #f3f4f6);
+  border-bottom: 1px solid #e5e7eb !important;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  position: relative;
+}
+
+.rbc-header span {
+  padding: 8px 0;
+  position: relative;
+  z-index: 2;
+}
+
+.rbc-header:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(to right, rgba(219, 234, 254, 0.5), rgba(199, 210, 254, 0.5));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.rbc-header:hover:after {
+  opacity: 1;
+}
+
+.rbc-today {
+  background-color: rgba(249, 250, 251, 0.7) !important; /* Light neutral background */
+  position: relative;
+}
+
+/* Remove blue outline and use soft gray background instead */
+.rbc-today:after {
+  display: none; /* Remove the blue line at the top */
+}
+
+@keyframes pulse-border {
+  0% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Time slots */
+.rbc-timeslot-group {
+  border-bottom: 1px solid #f3f4f6 !important;
+  min-height: 80px !important; /* Make time slots taller */
+}
+
+.rbc-time-slot {
+  font-size: 0.75rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.rbc-time-view .rbc-time-gutter .rbc-time-column {
+  background-color: rgba(249, 250, 251, 0.8);
+  border-right: 1px dashed #e2e8f0;
+}
+
+/* All-day events */
+.rbc-allday-cell {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  background-color: rgba(249, 250, 251, 0.8);
+  border-bottom: 2px solid #e5e7eb;
+}
+
+/* Current time indicator */
+.rbc-current-time-indicator {
+  background: linear-gradient(to right, #ef4444, #f87171);
+  height: 3px;
+  z-index: 10;
+  box-shadow: 0 0 4px rgba(239, 68, 68, 0.4);
+}
+
+/* Toolbar */
+.rbc-toolbar {
+  margin-bottom: 16px !important;
+  padding: 0.5rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  background: white;
+  border-radius: 4px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.rbc-toolbar-label {
+  font-size: 1rem;
+  font-weight: 500;
+  color: #374151;
+  flex-grow: 1;
+  text-align: center;
+}
+
+.rbc-btn-group {
+  background-color: #f9fafb;
+  border-radius: 4px;
+  padding: 2px;
+  display: flex;
+}
+
+.rbc-toolbar button {
+  color: #4b5563;
+  border-radius: 4px;
+  border: 1px solid #e5e7eb;
+  padding: 0.375rem 0.75rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  box-shadow: none;
+  margin: 2px;
+  font-size: 0.875rem;
+}
+
+.rbc-toolbar button:hover {
+  background-color: #f3f4f6;
+  color: #1f2937;
+}
+
+.rbc-toolbar button.rbc-active {
+  background-color: #f3f4f6;
+  color: #1f2937;
+  font-weight: 600;
+  border-color: #d1d5db;
+}
+
+.rbc-toolbar button.rbc-active:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 2px;
+  background-color: rgba(255, 255, 255, 0.7);
+  border-radius: 4px;
+}
+
+/* Month view */
+.rbc-month-row {
+  border-top: 1px solid #e5e7eb;
+}
+
+.rbc-month-view {
+  border-radius: 0.75rem;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+}
+
+.rbc-month-header {
+  background: linear-gradient(to bottom, #f9fafb, #f3f4f6);
+}
+
+.rbc-day-bg + .rbc-day-bg {
+  border-left: 1px solid #e5e7eb;
+}
+
+.rbc-date-cell {
+  padding: 5px !important;
+  text-align: right;
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.rbc-date-cell.rbc-now {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+/* Time column */
+.rbc-time-column {
+  background-color: rgba(249, 250, 251, 0.8);
+}
+
+.rbc-time-header-content {
+  border-left: 1px solid #e5e7eb;
+  background: linear-gradient(to bottom, #f9fafb, #f3f4f6);
+}
+
+/* Time label */
+.rbc-label {
+  padding: 8px 5px 8px 10px !important;
+  font-weight: 500;
+  color: #4b5563;
+  background-color: rgba(249, 250, 251, 0.8);
+}
+
+/* Event content */
+.rbc-event-content {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+/* Day view */
+.rbc-time-view {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+}
+
+.rbc-time-content {
+  background-color: white;
+}
+
+.rbc-time-content > * + * > * {
+  border-left: 1px solid #e5e7eb;
+}
+
+/* Agenda view */
+.rbc-agenda-table {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+}
+
+.rbc-agenda-view {
+  background-color: white;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.rbc-agenda-view table.rbc-agenda-table tbody > tr > td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f3f4f6;
+  color: #4b5563;
+}
+
+.rbc-agenda-view table.rbc-agenda-table tbody > tr:hover {
+  background-color: #f9fafb;
+}
+
+.rbc-agenda-view table.rbc-agenda-table thead > tr > th {
+  padding: 14px 16px;
+  background: linear-gradient(to bottom, #f9fafb, #f3f4f6);
+  font-weight: 600;
+  color: #1e3a8a;
+  border-bottom: 2px solid #e5e7eb;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+/* Event tooltip */
+.calendar-event-tooltip {
+  position: absolute;
+  z-index: 1000;
+  width: 240px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  transform: translateY(5px);
+}
+
+.rbc-event:hover .calendar-event-tooltip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+  .rbc-toolbar {
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .rbc-toolbar .rbc-toolbar-label {
+    margin: 10px 0;
+    width: 100%;
+  }
+  
+  .rbc-toolbar .rbc-btn-group {
+    margin-bottom: 10px;
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .rbc-time-view {
+    border-radius: 8px;
+  }
+  
+  .rbc-header {
+    padding: 10px 2px !important;
+    font-size: 0.7rem;
+  }
+  
+  .rbc-event {
+    padding: 4px 6px !important;
+    font-size: 0.75rem;
+  }
+  
+  .rbc-timeslot-group {
+    min-height: 60px !important;
+  }
+  
+  .rbc-label {
+    padding: 5px 2px 5px 5px !important;
+    font-size: 0.7rem;
+  }
+}
+
+/* Custom Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+/* Non-working hours styling with higher specificity */
+.rbc-calendar .rbc-timeslot-group.non-working-hours,
+.rbc-time-view .rbc-timeslot-group.non-working-hours {
+  background-color: rgba(243, 244, 246, 0.8) !important;
+  position: relative !important;
+}
+
+/* Removed diagonal stripe pattern - using plain grey background instead */
+
+.rbc-calendar .rbc-time-slot.non-working-hours,
+.rbc-time-view .rbc-time-slot.non-working-hours {
+  background-color: rgba(249, 250, 251, 0.9) !important;
+  color: #9ca3af !important;
+  opacity: 0.7 !important;
+}
+
+.rbc-calendar .rbc-time-column .rbc-timeslot-group.non-working-hours,
+.rbc-time-view .rbc-time-column .rbc-timeslot-group.non-working-hours {
+  border-bottom-color: rgba(229, 231, 235, 0.5) !important;
+}
+
+/* Ensure events still show properly over non-working hours */
+.rbc-calendar .rbc-timeslot-group.non-working-hours .rbc-event,
+.rbc-time-view .rbc-timeslot-group.non-working-hours .rbc-event {
+  position: relative !important;
+  z-index: 10 !important;
+  opacity: 0.9 !important;
+}
+
+/* Time gutter styling for non-working hours */
+/* Exclude time gutter from non-working hours styling */
+.rbc-calendar .rbc-time-gutter .rbc-time-slot.non-working-hours,
+.rbc-time-view .rbc-time-gutter .rbc-time-slot.non-working-hours {
+  background-color: transparent !important;
+  background-image: none !important;
+  opacity: 1 !important;
+  color: inherit !important;
+  font-style: normal !important;
+}
+
+/* Ensure time labels remain normal */
+.rbc-calendar .rbc-time-gutter,
+.rbc-time-view .rbc-time-gutter {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Simple plain grey background for non-working hours */
+.non-working-hours {
+  background-color: rgba(128, 128, 128, 0.3) !important;
+}
+
+/* Additional styles for non-working hours with higher specificity */
+.rbc-calendar .rbc-time-slot.non-working-hours,
+.rbc-time-view .rbc-time-slot.non-working-hours {
+  background-color: rgba(128, 128, 128, 0.3) !important;
+}
+
+.rbc-calendar .rbc-timeslot-group.non-working-hours,
+.rbc-time-view .rbc-timeslot-group.non-working-hours {
+  background-color: rgba(128, 128, 128, 0.3) !important;
+}
+
+/* Add subtle transition for smoother appearance */
+.rbc-timeslot-group {
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
