@@ -47,27 +47,19 @@ const Reports: React.FC = () => {
     { id: 'invoices', title: 'Invoices', icon: '📄', path: '/reports/invoices' },
     { id: 'website-requests', title: 'Website requests', icon: '🌐', path: '/reports/website-requests' },
     { id: 'tasks', title: 'Tasks', icon: '✓', path: '/reports/tasks' },
-<<<<<<< HEAD
   ];  const handleReportClick = (path: string) => {
     // Check if it's one of the implemented report paths
     if (path === '/reports/tax' || path === '/reports/payment' || path === '/reports/sales' || path === '/reports/items' || path === '/reports/activity') {
-=======
-  ];  const handleReportClick = (path: string) => {    // Check if it's one of the implemented report paths
-    if (path === '/reports/tax' || path === '/reports/payment' || path === '/reports/sales' || path === '/reports/items') {
->>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d
       history.push(path);
     } else {
       // For other reports that aren't yet implemented
       alert(`Navigating to ${path} - This feature is coming soon!`);
     }
-  };return (
+  };
+  return (
     <div className="container mx-auto px-4 py-6">
       <div className="mb-6">
-<<<<<<< HEAD
         <h1 className="text-xl font-medium text-gray-700">TaskServ reports</h1>
-=======
-        <h1 className="text-xl font-medium text-gray-700">Workiz reports</h1>
->>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
