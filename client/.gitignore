@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Ignore node_modules
 node_modules/
 
@@ -32,14 +33,38 @@ jspm_packages/
 
 # VSCode
 .vscode/
+=======
+# Node modules
+node_modules/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+
+# Runtime data
+pids/
+*.pid
+*.seed
+
+# dotenv environment variables
+.env
+>>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d
 
 # Build output
 dist/
 build/
 
+<<<<<<< HEAD
 # Coverage directory used by testing tools
 coverage/
 
 # OS-specific files
 .DS_Store
 Thumbs.db
+=======
+# OS junk files
+.DS_Store
+Thumbs.db
+>>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d

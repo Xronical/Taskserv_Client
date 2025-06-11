@@ -1,5 +1,33 @@
 import React, { useState, useEffect, useRef } from 'react';
+<<<<<<< HEAD
 import { googleMapsLoader } from '../utils/googleMapsLoader';
+=======
+
+interface GeocodingResult {
+  formatted: string;
+  address_line1?: string;
+  address_line2?: string;
+  city?: string;
+  state?: string;
+  postcode?: string;
+  country?: string;
+  state_code?: string;
+  street?: string;
+  housenumber?: string;
+}
+
+interface GeocodingResponse {
+  results: GeocodingResult[];
+  query: {
+    text: string;
+    parsed?: {
+      housenumber?: string;
+      street?: string;
+      expected_type?: string;
+    };
+  };
+}
+>>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d
 
 interface AddressDetails {
   fullAddress: string;
@@ -10,6 +38,7 @@ interface AddressDetails {
   country: string;
 }
 
+<<<<<<< HEAD
 interface PlacePrediction {
   description: string;
   place_id: string;
@@ -19,6 +48,8 @@ interface PlacePrediction {
   };
 }
 
+=======
+>>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d
 interface AddressAutocompleteProps {
   value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -45,6 +76,7 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
   error,
 }) => {
   const [showOptions, setShowOptions] = useState(false);
+<<<<<<< HEAD
   const [suggestions, setSuggestions] = useState<PlacePrediction[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isAddressSelected, setIsAddressSelected] = useState(false);
@@ -92,6 +124,16 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+=======
+  const [suggestions, setSuggestions] = useState<GeocodingResult[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isAddressSelected, setIsAddressSelected] = useState(false);
+  const inputRef = useRef<HTMLDivElement>(null);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {    const handleClickOutside = (event: MouseEvent) => {
+>>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d
       if (inputRef.current && !inputRef.current.contains(event.target as Node)) {
         setShowOptions(false);
         setSuggestions([]);
@@ -103,7 +145,11 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
+<<<<<<< HEAD
   // Fetch address suggestions using Google Places Autocomplete
+=======
+  // Fetch address suggestions
+>>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d
   useEffect(() => {
     let isMounted = true;
     
@@ -112,6 +158,7 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
       clearTimeout(searchTimeoutRef.current);
     }
 
+<<<<<<< HEAD
     // Only reset selection if the user is actively typing and the value changed from the last selected
     if (userTyping && value !== lastSelectedValue) {
       setIsAddressSelected(false);
@@ -147,16 +194,85 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
               setSuggestions(mappedPredictions);
               setShowOptions(mappedPredictions.length > 0);
             } else {
+=======
+    // Reset selections when input changes
+    setIsAddressSelected(false);
+
+    // Check if API key is provided
+    if (!apiKey) {
+      console.error('Geoapify API key is missing! Please check your configuration.');
+      return;
+    }
+
+    // Only search if there's a value and it's at least 3 characters
+    if (value && value.length >= 3) {
+      setIsLoading(true);
+      
+      searchTimeoutRef.current = setTimeout(async () => {
+        try {          const queryParams = new URLSearchParams({
+            text: value,
+            api_key: apiKey,
+            limit: '10',
+            format: 'json',
+            lang: 'en',
+            filter: 'countrycode:ca,us',
+            fuzzyMatch: 'true',
+            autocomplete: 'true'
+          }).toString();
+
+          const response = await fetch(
+            `https://api.geoapify.com/v1/geocode/autocomplete?${queryParams}`
+          );          if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
+          }          const data = await response.json();
+          console.log('Raw API Response:', JSON.stringify(data, null, 2));
+          const typedData = data as GeocodingResponse;          console.log('API Response:', {
+            status: response.status,
+            url: response.url,
+            query: typedData.query,
+            hasResults: Boolean(typedData.results),
+            resultsLength: typedData.results?.length,
+            fullData: typedData
+          });          if (isMounted) {
+            if (typedData.results && Array.isArray(typedData.results)) {
+              console.log('Got suggestions:', typedData.results);
+              setSuggestions(typedData.results);
+              setShowOptions(!isAddressSelected && typedData.results.length > 0);
+            } else {
+              console.warn('No results array in response. Full response:', {
+                status: response.status,
+                url: response.url,
+                data: typedData,
+                raw: data
+              });
+>>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d
               setSuggestions([]);
               setShowOptions(false);
             }
           }
+<<<<<<< HEAD
         });
       }, 500);
     } else {
       setSuggestions([]);
       setIsLoading(false);
       setShowOptions(false);
+=======
+        } catch (error) {
+          console.error('Error fetching address suggestions:', error);
+          if (isMounted) {
+            setSuggestions([]);
+          }
+        } finally {
+          if (isMounted) {
+            setIsLoading(false);
+          }
+        }
+      }, 500);
+    } else {
+      setSuggestions([]);
+>>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d
     }
 
     return () => {
@@ -165,6 +281,7 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
         clearTimeout(searchTimeoutRef.current);
       }
     };
+<<<<<<< HEAD
   }, [value, autocompleteService, isAddressSelected, userTyping, lastSelectedValue]);
 
   const handleSuggestionSelect = (suggestion: PlacePrediction) => {
@@ -228,6 +345,40 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
         console.error('Failed to get place details:', status);
       }
     });
+=======
+  }, [value, apiKey]);  const handleSuggestionSelect = (suggestion: GeocodingResult) => {
+    // Ensure suggestion exists
+    if (!suggestion) {
+      console.error('Invalid suggestion data:', suggestion);
+      return;
+    }
+    
+    // Build street address from housenumber and street if address_line1 is not available
+    const streetAddress = suggestion.address_line1 || 
+      `${suggestion.housenumber || ''} ${suggestion.street || ''}`.trim();
+
+    // Format the full address in the desired format
+    const formattedAddress = [
+      streetAddress,
+      suggestion.city,
+      `${suggestion.state_code || suggestion.state || ''}${suggestion.postcode ? ' ' + suggestion.postcode : ''}`,
+      suggestion.country
+    ].filter(Boolean).join(', ');
+
+    const addressDetails: AddressDetails = {
+      fullAddress: formattedAddress,
+      streetAddress: streetAddress,
+      city: suggestion.city || '',
+      state: suggestion.state || suggestion.state_code || '',
+      postalCode: suggestion.postcode || '',
+      country: suggestion.country || ''
+    };
+    
+    setIsAddressSelected(true);
+    onAddressSelect(addressDetails);
+    setShowOptions(false);
+    setSuggestions([]);
+>>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d
   };
 
   return (
@@ -242,12 +393,22 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
       <div className="relative">
         <input
           type="text"
+<<<<<<< HEAD
           className={`w-full px-3 py-2 border ${error ? 'border-red-500' : 'border-gray-300'} rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 ${className}`}
           value={value}          onChange={(e) => {
             setUserTyping(true);
             onChange(e);
             const newValue = e.target.value;
             if (newValue.length < 3) {
+=======
+          className={`w-full px-3 py-2 border ${error ? 'border-red-500' : 'border-gray-300'} rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 ${className}`}          value={value}
+          onChange={(e) => {
+            onChange(e);
+            const newValue = e.target.value;
+            if (newValue.length >= 3) {
+              setIsAddressSelected(false);
+            } else {
+>>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d
               setShowOptions(false);
               setSuggestions([]);
             }
@@ -274,6 +435,7 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
         <div className="absolute w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg z-10 max-h-60 overflow-auto">
           {suggestions.map((suggestion, index) => (
             <button
+<<<<<<< HEAD
               key={suggestion.place_id}
               type="button"
               onClick={() => handleSuggestionSelect(suggestion)}
@@ -287,12 +449,31 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
                   {suggestion.structured_formatting.secondary_text}
                 </span>
               </div>
+=======
+              key={index}
+              type="button"
+              onClick={() => handleSuggestionSelect(suggestion)}              className="w-full px-4 py-2 text-left hover:bg-gray-100 focus:bg-gray-100 focus:outline-none"
+            >
+              {[
+                suggestion.address_line1 || `${suggestion.housenumber || ''} ${suggestion.street || ''}`.trim(),
+                suggestion.city,
+                `${suggestion.state_code || suggestion.state || ''}${suggestion.postcode ? ' ' + suggestion.postcode : ''}`,
+                suggestion.country
+              ].filter(Boolean).join(', ')}
+>>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d
             </button>
           ))}
         </div>
       )}
+<<<<<<< HEAD
     </div>  );
 };
 
 // Default export for the component
+=======
+    </div>
+  );
+};
+
+>>>>>>> 1ad9f760bce7af6b58319d16f60f8e9c4b94407d
 export default AddressAutocomplete;
