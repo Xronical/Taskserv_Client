@@ -6,6 +6,7 @@ import { Button } from '../components/Button';
 import { Input } from '../components/Input';
 import { APIError } from '../utils/apiTypes';
 import { checkJobInvoice } from '../components/invoice/util-temp';
+import { formatJobStatus } from '../utils/formatters';
 
 // Import types
 import { Job, Client, JobType, User, Attachment, JobStatus, JOB_STATUS } from '../types';
@@ -54,16 +55,15 @@ interface ChangeEvent extends React.ChangeEvent<HTMLInputElement | HTMLSelectEle
 
 // Component definition with explicit return type
 const JobDetailsPage: React.FC = (): JSX.Element => {
-  const { id } = useParams<{ id: string }>();
+  const { jobNumber } = useParams<{ jobNumber: string }>();
   const history = useHistory();
-  const location = useLocation();
-  const [isLoading, setIsLoading] = useState(true);
+  const location = useLocation();  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   
-  // Invoices state
-  const [hasInvoice, setHasInvoice] = useState(false);
+  // Invoices state - start with null to indicate it hasn't been checked yet
+  const [hasInvoice, setHasInvoice] = useState<boolean | null>(null);
   const [invoiceId, setInvoiceId] = useState<number | null>(null);
   
   // Job related state
@@ -138,54 +138,77 @@ const JobDetailsPage: React.FC = (): JSX.Element => {
 
   // Fetch data on component mount
   useEffect(() => {
-    fetchJobData();
-    fetchJobTypes();
+    fetchJobData();    fetchJobTypes();
     fetchTechnicians();
-  }, [id]);
+  }, [jobNumber]);
   
   // Fetch attachments when tab becomes active
   useEffect(() => {
-    if (activeTab === 'attachments' && id) {
+    if (activeTab === 'attachments' && jobNumber) {
       fetchAttachments();
     }
-  }, [activeTab, id]);
-
-  // Check if job has an invoice
+  }, [activeTab, jobNumber]);  // Check if job has an invoice
   useEffect(() => {
     const checkInvoice = async () => {
       try {
-        const response = await api.get(`/invoices?jobId=${id}`);
-        const invoices = response.data?.data || response.data || [];
+        console.log(`Checking if job #${jobNumber} has invoices...`);
+        // Use the dedicated endpoint for checking job invoices
+        const response = await api.get(`/jobs/number/${jobNumber}/check-invoice`);
+        console.log('Invoice check response:', response.data);
         
-        if (invoices.length > 0) {
+        // Extract data safely with a fallback to an empty object
+        const result = response.data?.data || {};
+        
+        if (result.hasInvoice) {
+          console.log(`Job #${jobNumber} has invoice #${result.invoiceId}`);
           setHasInvoice(true);
-          setInvoiceId(invoices[0].id);
+          setInvoiceId(result.invoiceId);
         } else {
+          console.log(`Job #${jobNumber} has no invoices (${result.invoiceCount || 0} found)`);
           setHasInvoice(false);
           setInvoiceId(null);
         }
       } catch (err) {
         console.error('Error checking job invoices:', err);
-        setHasInvoice(false);
-        setInvoiceId(null);
+        // Fallback to the old method if the new endpoint fails
+        try {
+          console.log(`Falling back to original invoice check method for job #${jobNumber}...`);
+          const fallbackResponse = await api.get(`/invoices?jobId=${job?.id}`);
+          console.log('Fallback response:', fallbackResponse.data);
+          
+          const invoices = fallbackResponse.data?.data || fallbackResponse.data || [];
+          
+          if (Array.isArray(invoices) && invoices.length > 0) {            console.log(`Job #${jobNumber} has invoice #${invoices[0].id} (fallback method)`);
+            setHasInvoice(true);
+            setInvoiceId(invoices[0].id);
+          } else {
+            console.log(`Job #${jobNumber} has no invoices (fallback method)`);
+            setHasInvoice(false);
+            setInvoiceId(null);
+          }
+        } catch (fallbackErr) {
+          console.error('Fallback invoice check also failed:', fallbackErr);
+          setHasInvoice(false);
+          setInvoiceId(null);
+        }
       }
     };
 
-    if (id) {
+    if (jobNumber) {
       checkInvoice();
     }
-  }, [id]);
+  }, [jobNumber]);
 
   // Fetch job data from API
   const fetchJobData = async () => {
-    if (!id) return;
+    if (!jobNumber) return;
     
     setIsLoading(true);
     setError(null);
     
     try {
-      console.log('Fetching job with ID:', id);
-      const response = await api.get(`/jobs/${id}`);
+      console.log('Fetching job with number:', jobNumber);
+      const response = await api.get(`/jobs/number/${jobNumber}`);
       console.log('Job API response:', response);
       
       if (!response.data) {
@@ -223,16 +246,15 @@ const JobDetailsPage: React.FC = (): JSX.Element => {
         endTime: endDate && !isNaN(endDate.getTime()) ? 
           endDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '',
         isAllDay: false,
-        source: jobData.source || '',
-        tags: jobData.tags || [],
+        source: jobData.source || '',        tags: jobData.tags || [],
         jobTypeId: jobData.jobTypeId || 0,
         userId: jobData.userId || 0,
-        jobAddress: jobData.jobAddress || jobData.client?.address || '',
-        jobUnit: jobData.jobUnit || jobData.client?.unit || '',
-        jobCity: jobData.jobCity || jobData.client?.city || '',
-        jobState: jobData.jobState || jobData.client?.state || '',
-        jobZipCode: jobData.jobZipCode || jobData.client?.zipCode || '',
-        jobCountry: jobData.jobCountry || jobData.client?.country || '',
+        jobAddress: jobData.jobAddress || '',
+        jobUnit: jobData.jobUnit || '',
+        jobCity: jobData.jobCity || '',
+        jobState: jobData.jobState || '',
+        jobZipCode: jobData.jobZipCode || '',
+        jobCountry: jobData.jobCountry || '',
         jobContactName: jobData.jobContactName || (jobData.client ? (jobData.client.name || `${jobData.client.firstName || ''} ${jobData.client.lastName || ''}`.trim()) : '') || '',
         jobContactPhone: jobData.jobContactPhone || jobData.client?.phone || '',
         jobContactEmail: jobData.jobContactEmail || jobData.client?.email || '',
@@ -246,16 +268,15 @@ const JobDetailsPage: React.FC = (): JSX.Element => {
       setIsLoading(false);
     }
   };
-
   // Fetch attachments from API
   const fetchAttachments = async () => {
-    if (!id) return;
+    if (!jobNumber) return;
     
     setIsLoadingAttachments(true);
     setAttachmentError(null);
     
     try {
-      const response = await api.get(`/jobs/${id}/attachments`);
+      const response = await api.get(`/jobs/number/${jobNumber}/attachments`);
       let attachmentData = response.data.data || response.data || [];
       console.log('Fetched attachments:', attachmentData);
       setAttachments(attachmentData);
@@ -306,16 +327,25 @@ const JobDetailsPage: React.FC = (): JSX.Element => {
       }));
     }
   };
-
   // Handle select dropdown changes
   const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
     console.log(`Updating select field "${name}" with value:`, value);
     
-    setFormData(prev => ({
-      ...prev,
-      [name]: value ? Number(value) : 0
-    }));
+    // Handle different field types appropriately
+    if (name === 'source') {
+      // Source should remain as string
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    } else {
+      // Other select fields (like jobTypeId, userId) should be numbers
+      setFormData(prev => ({
+        ...prev,
+        [name]: value ? Number(value) : 0
+      }));
+    }
   };
 
   // Handle toggle switch changes
@@ -378,11 +408,9 @@ const JobDetailsPage: React.FC = (): JSX.Element => {
         jobContactName: formData.jobContactName || undefined,
         jobContactPhone: formData.jobContactPhone || undefined,
         jobContactEmail: formData.jobContactEmail || undefined,
-      };
+      };      console.log('Payload for API submission:', payload);
 
-      console.log('Payload for API submission:', payload);
-
-      const response = await api.put(`/jobs/${id}`, payload);
+      const response = await api.put(`/jobs/number/${jobNumber}`, payload);
       
       toast.success('Job updated successfully');
       
@@ -425,7 +453,7 @@ const JobDetailsPage: React.FC = (): JSX.Element => {
     }
     
     try {
-      await api.post(`/notifications/job/${id}/notify-tech`);
+      await api.post(`/notifications/job/number/${jobNumber}/notify-tech`);
       toast.success('Technician notified successfully');
     } catch (err) {
       const apiError = err as APIError;
@@ -453,19 +481,17 @@ const JobDetailsPage: React.FC = (): JSX.Element => {
       <div className="bg-white shadow rounded-lg mb-6">
         <div className="px-6 py-5 border-b border-gray-200">
           <div className="flex justify-between items-start">
-            <div className="flex-1">
-              <div className="flex items-center justify-between mb-3">
+            <div className="flex-1">              <div className="flex items-center justify-between mb-3">
                 <h1 className="text-2xl font-bold text-gray-900">
-                  Job #{job?.id} - {clientName}
+                  Job {job?.jobIdentifier || `#${job?.jobNumber}`} - {clientName}
                 </h1>
                 <select
                   name="status"
                   value={formData.status}
                   onChange={handleInputChange}
                   className="h-9 px-3 rounded-md border border-gray-300 bg-white text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:border-blue-500 focus:ring-blue-500"
-                >
-                  {Object.values(JOB_STATUS).map(status => (
-                    <option key={status} value={status}>{status}</option>
+                >                  {Object.values(JOB_STATUS).map(status => (
+                    <option key={status} value={status}>{formatJobStatus(status)}</option>
                   ))}
                 </select>
               </div>
@@ -505,25 +531,25 @@ const JobDetailsPage: React.FC = (): JSX.Element => {
                   </Button>
                 </div>
               </div>
-            </div>
-            <div className="flex space-x-2 ml-4">
+            </div>            <div className="flex space-x-2 ml-4">
               <Button 
                 variant="secondary" 
                 className="text-sm"
                 onClick={() => history.push('/jobs')}
               >
                 Back to Jobs
-              </Button>
-              {job?.status === JOB_STATUS.COMPLETED && !hasInvoice && (
+              </Button>              {(hasInvoice === false || hasInvoice === null) && job?.status !== JOB_STATUS.CANCELLED && (
                 <Button
                   variant="success"
-                  className="text-sm"
-                  onClick={() => history.push(`/invoices/new?jobId=${id}`)}
+                  className="text-sm font-bold"
+                  onClick={() => history.push(`/invoices/new?jobNumber=${jobNumber}`)}
                 >
-                  Create Invoice
+                  <span className="flex items-center">
+                    <i className="fas fa-file-invoice-dollar mr-1"></i> Create Invoice
+                  </span>
                 </Button>
               )}
-              {hasInvoice && invoiceId && (
+              {hasInvoice === true && invoiceId && (
                 <Button
                   variant="primary"
                   className="text-sm"
@@ -677,14 +703,13 @@ const JobDetailsPage: React.FC = (): JSX.Element => {
                 setNewTag={setNewTag}
               />
             )}
-            
-            {activeTab === 'estimates' && (
-              <EstimatesTab />
+              {activeTab === 'estimates' && (
+              <EstimatesTab jobNumber={jobNumber} />
             )}
             
             {activeTab === 'attachments' && (
               <AttachmentsTab
-                jobId={id}
+                jobNumber={jobNumber}
                 attachments={attachments}
                 isLoadingAttachments={isLoadingAttachments}
                 isUploading={isUploading}
@@ -707,13 +732,12 @@ const JobDetailsPage: React.FC = (): JSX.Element => {
             {activeTab === 'equipment' && (
               <EquipmentTab />
             )}
-            
-            {activeTab === 'items' && (
-              <JobItemsTab jobId={Number(id)} />
+              {activeTab === 'items' && job && (
+              <JobItemsTab jobId={job.id} />
             )}
             
             {activeTab === 'payments' && job && (
-              <PaymentsTab jobId={Number(id)} job={job} />
+              <PaymentsTab jobId={job.id} job={job} />
             )}
           </div>
         </div>

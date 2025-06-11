@@ -30,6 +30,17 @@ const statusUpdateSchema = z.object({
   status: z.nativeEnum(EstimateStatus)
 });
 
+// Schema for email data
+const emailSchema = z.object({
+  to: z.string().email(),
+  cc: z.string().optional(),
+  bcc: z.string().optional(),
+  subject: z.string().min(1),
+  message: z.string().min(1),
+  attachPdf: z.boolean(),
+  sendCopy: z.boolean()
+});
+
 export class EstimateController {
   static async create(req: Request, res: Response) {
     try {
@@ -180,6 +191,53 @@ export class EstimateController {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An error occurred';
       res.status(500).json({ message });
+    }
+  }
+
+  static async generatePDF(req: Request, res: Response) {
+    try {
+      if (!req.companyId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
+
+      const pdfPath = await EstimateService.generatePDF(
+        parseInt(req.params.id),
+        req.companyId
+      );
+
+      // Return the file for download
+      return res.download(pdfPath, `Estimate-${req.params.id}.pdf`, (err) => {
+        if (err) {
+          console.error('Error sending PDF:', err);
+        }
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'An error occurred';
+      res.status(500).json({ message });
+    }
+  }
+
+  static async sendEmail(req: Request, res: Response) {
+    try {
+      if (!req.companyId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
+
+      const validatedData = emailSchema.parse(req.body);
+
+      await EstimateService.sendEmail(
+        parseInt(req.params.id),
+        req.companyId,
+        validatedData
+      );
+
+      res.json({ message: 'Estimate sent successfully' });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      const message = error instanceof Error ? error.message : 'An error occurred';
+      res.status(400).json({ message });
     }
   }
 }

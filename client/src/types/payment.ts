@@ -3,7 +3,7 @@ export enum PaymentMethod {
   ACH = 'ACH',
   Cash = 'Cash',
   Check = 'Check',
-  WorkizPay = 'WorkizPay'
+  TaskServPay = 'TaskServPay'
 }
 
 export enum PaymentStatus {

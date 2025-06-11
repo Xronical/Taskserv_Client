@@ -10,29 +10,14 @@ class ClientService {
                 where: {
                     companyId,
                     isDeleted: false
-                },
-                select: {
-                    id: true,
-                    name: true,
-                    email: true,
-                    phone: true,
-                    address: true,
-                    unit: true,
-                    city: true,
-                    state: true,
-                    zipCode: true,
-                    country: true,
-                    notes: true,
-                    companyId: true,
-                    createdAt: true,
-                    updatedAt: true,
-                    isDeleted: true,
+                }, include: {
                     jobs: {
                         where: {
                             isDeleted: false,
                         },
                         select: {
                             id: true,
+                            jobNumber: true,
                             title: true,
                             description: true,
                             status: true,
@@ -86,6 +71,103 @@ class ClientService {
             },
             select: {
                 id: true,
+                clientNumber: true,
+                name: true,
+                email: true,
+                phone: true,
+                address: true,
+                unit: true,
+                city: true,
+                state: true,
+                zipCode: true,
+                country: true,
+                notes: true,
+                companyId: true,
+                createdAt: true,
+                updatedAt: true,
+                isDeleted: true,
+                tags: {
+                    select: {
+                        id: true,
+                        name: true
+                    }
+                },
+                jobs: {
+                    where: {
+                        isDeleted: false,
+                    }, select: {
+                        id: true,
+                        jobNumber: true,
+                        title: true,
+                        description: true,
+                        status: true,
+                        scheduledAt: true,
+                        endTime: true,
+                        jobContactName: true,
+                        jobContactPhone: true,
+                        jobAddress: true,
+                        jobType: {
+                            select: {
+                                id: true,
+                                name: true,
+                            },
+                        },
+                        createdAt: true
+                    },
+                    orderBy: {
+                        createdAt: 'desc',
+                    },
+                },
+                estimates: {
+                    select: {
+                        id: true,
+                        title: true,
+                        status: true,
+                        total: true,
+                        createdAt: true
+                    }
+                },
+                invoices: {
+                    select: {
+                        id: true,
+                        total: true,
+                        balance: true,
+                        status: true,
+                        issuedAt: true
+                    }
+                }
+            }
+        });
+        if (client) {
+            // Add minimal client info to jobs to prevent circular references
+            const jobsWithClientInfo = client.jobs.map(job => (Object.assign(Object.assign({}, job), { client: {
+                    id: client.id,
+                    name: client.name,
+                    phone: client.phone,
+                    email: client.email,
+                    address: client.address
+                } })));
+            // Calculate stats
+            const stats = {
+                pastDue: (client.invoices || []).reduce((sum, inv) => sum + (inv.balance || 0), 0),
+                due: (client.invoices || []).reduce((sum, inv) => sum + (inv.total || 0), 0),
+                totalRevenue: (client.invoices || []).reduce((sum, inv) => sum + ((inv.total || 0) - (inv.balance || 0)), 0),
+                estimates: (client.estimates || []).length
+            };
+            return Object.assign(Object.assign({}, client), { jobs: jobsWithClientInfo, stats });
+        }
+        return client;
+    }
+    static async findByClientNumber(clientNumber, companyId) {
+        const client = await prisma_1.prisma.client.findFirst({
+            where: {
+                clientNumber,
+                companyId,
+                isDeleted: false
+            },
+            select: {
+                id: true,
+                clientNumber: true,
                 name: true,
                 email: true,
                 phone: true,
@@ -112,6 +194,7 @@ class ClientService {
                     },
                     select: {
                         id: true,
+                        jobNumber: true,
                         title: true,
                         description: true,
                         status: true,
@@ -173,7 +256,14 @@ class ClientService {
         return client;
     }
     static async create(data) {
-        const clientData = Object.assign(Object.assign({}, data), { createdAt: new Date(), updatedAt: new Date() });
+        // Generate the next client number for this company
+        const lastClient = await prisma_1.prisma.client.findFirst({
+            where: { companyId: data.company.connect.id },
+            orderBy: { clientNumber: 'desc' },
+            select: { clientNumber: true }
+        });
+        const nextClientNumber = ((lastClient === null || lastClient === void 0 ? void 0 : lastClient.clientNumber) || 0) + 1;
+        const clientData = Object.assign(Object.assign({}, data), { clientNumber: nextClientNumber, createdAt: new Date(), updatedAt: new Date() });
         return prisma_1.prisma.client.create({
             data: Object.assign({}, clientData),
             include: {

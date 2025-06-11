@@ -12,7 +12,7 @@ router.use(auth_1.authenticateUser);
 // Create a new payment
 router.post('/', [
     (0, express_validator_1.body)('amount').isFloat({ min: 0.01 }).withMessage('Amount must be greater than 0'),
-    (0, express_validator_1.body)('paymentMethod').isIn(['Card', 'ACH', 'Cash', 'Check', 'WorkizPay']).withMessage('Invalid payment method'),
+    (0, express_validator_1.body)('paymentMethod').isIn(['Card', 'ACH', 'Cash', 'Check', 'TaskServPay']).withMessage('Invalid payment method'),
     (0, express_validator_1.body)('clientId').isInt({ min: 1 }).withMessage('Valid client ID is required'),
     (0, express_validator_1.body)('invoiceId').optional().isInt({ min: 1 }).withMessage('Invoice ID must be a valid integer'),
     (0, express_validator_1.body)('jobId').optional().isInt({ min: 1 }).withMessage('Job ID must be a valid integer'),
@@ -31,7 +31,7 @@ router.get('/:id', paymentController.getPayment);
 // Update a payment
 router.put('/:id', [
     (0, express_validator_1.body)('amount').optional().isFloat({ min: 0.01 }).withMessage('Amount must be greater than 0'),
-    (0, express_validator_1.body)('paymentMethod').optional().isIn(['Card', 'ACH', 'Cash', 'Check', 'WorkizPay']).withMessage('Invalid payment method'),
+    (0, express_validator_1.body)('paymentMethod').optional().isIn(['Card', 'ACH', 'Cash', 'Check', 'TaskServPay']).withMessage('Invalid payment method'),
     (0, express_validator_1.body)('status').optional().isIn(['Pending', 'Completed', 'Failed', 'Refunded', 'Voided']).withMessage('Invalid payment status'),
     (0, express_validator_1.body)('clientId').optional().isInt({ min: 1 }).withMessage('Valid client ID is required'),
     (0, express_validator_1.body)('invoiceId').optional().isInt({ min: 1 }).withMessage('Invoice ID must be a valid integer'),

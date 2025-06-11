@@ -7,10 +7,13 @@ import { APIError } from '../utils/apiTypes';
 import { toast } from 'react-toastify';
 import ClientForm from '../components/ClientForm';
 import { useHistory } from 'react-router-dom';
+import { PencilIcon, PlusIcon, XIcon } from '@heroicons/react/solid';
+import { GOOGLE_PLACES_API_KEY as PLACES_API_KEY, AddressDetails } from '../utils/googlePlacesConfig';
 
 // Interface for Client data structure based on Prisma schema
 interface Client {
   id: number;
+  clientNumber: number; // Company-specific client number
   name: string;
   email?: string;
   phone?: string;
@@ -277,12 +280,23 @@ const ClientsPage: React.FC = () => {
       [name]: value
     }));
   };
-
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, checked } = e.target;
     setFormData(prev => ({
       ...prev,
       [name]: checked
+    }));
+  };
+
+  // Handle address selection from Google Places autocomplete
+  const handleAddressSelect = (addressDetails: AddressDetails) => {
+    setFormData(prev => ({
+      ...prev,
+      address: addressDetails.streetAddress,
+      city: addressDetails.city,
+      region: addressDetails.state,
+      postalCode: addressDetails.postalCode,
+      country: addressDetails.country,
     }));
   };
 
@@ -402,12 +416,14 @@ const ClientsPage: React.FC = () => {
       resetForm();    } catch (err) {
       const apiError = err as APIError;
       let errorMessage = apiError.message || 'Failed to save client';
-      
-      // Check for validation errors
+        // Check for validation errors
       if (apiError.data?.errors) {
         const validationErrors = apiError.data.errors;
         const errorMessages = Object.entries(validationErrors)
-          .map(([field, errors]) => `${field}: ${errors.join(', ')}`)
+          .map(([field, errors]) => {
+            const errorArray = Array.isArray(errors) ? errors : [errors];
+            return `${field}: ${errorArray.join(', ')}`;
+          })
           .join('; ');
         errorMessage = `Validation errors: ${errorMessages}`;
       }
@@ -476,12 +492,11 @@ const ClientsPage: React.FC = () => {
 
   // Table columns
   const columns = visibleColumns.filter(col => col.selected).map(col => {
-    switch (col.id) {
-      case 'id':
+    switch (col.id) {      case 'id':
         return { 
-          header: 'ID', 
+          header: 'Client #', 
           accessor: (client: Client) => (
-            <span className="font-medium">{client.id}</span>
+            <span className="font-medium">#{client.clientNumber}</span>
           )
         };
       case 'name':
@@ -762,13 +777,11 @@ const ClientsPage: React.FC = () => {
       </div>
       
       {/* Table */}
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-        <Table
+      <div className="bg-white rounded-lg shadow overflow-hidden">        <Table
           columns={columns}
           data={getCurrentClients()}
-          isLoading={isLoading}
-          onRowClick={(client) => {
-            history.push(`/clients/${client.id}`);
+          isLoading={isLoading}          onRowClick={(client) => {
+            history.push(`/clients/${client.clientNumber}`);
           }}
         />
       </div>
@@ -837,29 +850,51 @@ const ClientsPage: React.FC = () => {
       
       {/* Client Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-0 w-full h-full max-w-none max-h-none overflow-y-auto flex flex-col">
-            <div className="flex justify-between items-center p-6 border-b border-gray-200">
-              <h2 className="text-xl font-bold">{selectedClient ? 'Edit Client' : 'Add New Client'}</h2>
-              <button 
-                className="text-gray-500 hover:text-gray-700"
-                onClick={resetForm}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+        <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-3xl w-full max-w-4xl max-h-[95vh] overflow-hidden shadow-2xl transform transition-all">
+            {/* Modal Header */}
+            <div className="bg-gradient-to-r from-green-600 to-teal-600 text-white p-8">
+              <div className="flex justify-between items-center">
+                <div className="flex items-center">
+                  <div className="p-3 bg-white bg-opacity-20 rounded-xl mr-4">
+                    {selectedClient ? (
+                      <PencilIcon className="w-8 h-8 text-white" />
+                    ) : (
+                      <PlusIcon className="w-8 h-8 text-white" />
+                    )}
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold">
+                      {selectedClient ? 'Edit Client' : 'Add New Client'}
+                    </h2>
+                    <p className="text-green-100 mt-1">
+                      {selectedClient ? 'Update client details' : 'Create a new client profile'}
+                    </p>
+                  </div>
+                </div>
+                <button 
+                  onClick={resetForm}
+                  className="text-white hover:bg-white hover:bg-opacity-20 transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-green-600 rounded-xl p-2"
+                >
+                  <XIcon className="w-8 h-8" />
+                </button>
+              </div>
             </div>
-            <div className="flex-1 overflow-y-auto p-6">
-              <ClientForm
-                formData={formData}
-                onChange={handleInputChange}
-                onCheckboxChange={handleCheckboxChange}
-                onSubmit={handleSubmit}
-                onCancel={resetForm}
-                onClear={handleClear}
-                isEditing={!!selectedClient}
-              />
+              {/* Modal Body */}
+            <div className="overflow-y-auto max-h-[calc(95vh-200px)]">
+              <div className="p-8">
+                <ClientForm
+                  formData={formData}
+                  onChange={handleInputChange}
+                  onCheckboxChange={handleCheckboxChange}
+                  onSubmit={handleSubmit}
+                  onCancel={resetForm}
+                  onClear={handleClear}
+                  isEditing={!!selectedClient}
+                  apiKey={PLACES_API_KEY}
+                  onAddressSelect={handleAddressSelect}
+                />
+              </div>
             </div>
           </div>
         </div>

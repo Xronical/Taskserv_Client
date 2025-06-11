@@ -34,9 +34,6 @@ class PricebookService {
             orderBy: {
                 name: 'asc'
             },
-            include: {
-                inventory: true
-            },
             take: limit
         });
     }
@@ -55,11 +52,7 @@ class PricebookService {
                 isBookable: (_a = data.isBookable) !== null && _a !== void 0 ? _a : false,
                 isInventoried: (_b = data.isInventoried) !== null && _b !== void 0 ? _b : false,
                 isTaxable: (_c = data.isTaxable) !== null && _c !== void 0 ? _c : true,
-                isActive: (_d = data.isActive) !== null && _d !== void 0 ? _d : true,
-                companyId: data.companyId
-            },
-            include: {
-                inventory: true
+                isActive: (_d = data.isActive) !== null && _d !== void 0 ? _d : true, companyId: data.companyId
             }
         });
     }

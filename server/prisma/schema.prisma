@@ -9,85 +9,109 @@ datasource db {
 }
 
 model Company {
-  id                Int                @id @default(autoincrement())
-  name              String             @unique
-  domain            String?            @unique
-  isActive          Boolean            @default(true)
-  logoUrl           String?
-  address           String?
-  city              String?
-  state             String?
-  zipCode           String?
-  country           String?
-  phone             String?
-  email             String?
-  website           String?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-  auditLogs         AuditLog[]
-  events            CalendarEvent[]
-  clients           Client[]
-  credits           Credit[]
-  dispatchZones     DispatchZone[]
-  estimates         Estimate[]
-  integrations      Integration[]
-  inventoryItems    InventoryItem[]
-  invoices          Invoice[]
-  invoiceTemplates  InvoiceTemplate[]
-  jobs              Job[]
-  jobTypes          JobType[]
-  jobSources        JobSource[]
-  leads             Lead[]
-  notifications     Notification[]
-  payments          Payment[]
-  pricebookItems    PricebookItem[]
-  tasks             Task[]
-  taxRates          TaxRate[]
-  users             User[]
+  id                     Int               @id @default(autoincrement())
+  name                   String            @unique
+  domain                 String?           @unique
+  isActive               Boolean           @default(true)
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+  address                String?
+  city                   String?
+  country                String?
+  email                  String?
+  logoUrl                String?
+  phone                  String?
+  state                  String?
+  website                String?
+  zipCode                String?
+  useCodedJobIdentifiers Boolean           @default(false)
+  startingJobNumber      Int               @default(1)
+  auditLogs              AuditLog[]
+  events                 CalendarEvent[]
+  calendarSettings       CalendarSettings?
+  clients                Client[]
+  credits                Credit[]
+  dispatchZones          DispatchZone[]
+  estimates              Estimate[]
+  integrations           Integration[]
+  invoices               Invoice[]
+  invoiceTemplates       InvoiceTemplate[]
+  jobs                   Job[]
+  jobSources             JobSource[]
+  jobTypes               JobType[]
+  leads                  Lead[]
+  notifications          Notification[]
+  payments               Payment[]
+  pricebookItems         PricebookItem[]
+  tasks                  Task[]
+  taxRates               TaxRate[]
+  users                  User[]
 }
 
 model User {
-  id                Int             @id @default(autoincrement())
-  email             String          @unique
-  password          String
-  name              String
-  role              Role            @default(Technician)
-  isActive          Boolean         @default(true)
-  companyId         Int
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
-  auditLogs         AuditLog[]
-  events            CalendarEvent[]
-  jobs              Job[]
-  collectedPayments Payment[]       @relation("CollectedBy")
-  tasks             Task[]
-  company           Company         @relation(fields: [companyId], references: [id])
+  id                     Int             @id @default(autoincrement())
+  email                  String          @unique
+  password               String
+  name                   String
+  role                   Role            @default(Technician)
+  isActive               Boolean         @default(true)
+  companyId              Int
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+  scheduleColor          String?         @default("#3B82F6")
+  additionalPhoneNumbers Json?
+  address                String?
+  assignToJobs           Boolean?        @default(true)
+  callMasking            Boolean?        @default(false)
+  city                   String?
+  isPublic               Boolean?        @default(false)
+  jobTypes               Json?
+  laborCostPerHour       Float?          @default(0)
+  notes                  String?
+  phone                  String?
+  phoneCountryCode       String?         @default("+1")
+  skills                 Json?
+  state                  String?
+  trackLocation          Boolean?        @default(false)
+  twoFactorAuth          Boolean?        @default(false)
+  userType               String?         @default("1")
+  zipCode                String?
+  auditLogs              AuditLog[]
+  events                 CalendarEvent[]
+  jobs                   Job[]
+  collectedPayments      Payment[]       @relation("CollectedBy")
+  tasks                  Task[]
+  company                Company         @relation(fields: [companyId], references: [id])
+  locations              UserLocation[]
 }
 
 model Client {
-  id        Int         @id @default(autoincrement())
-  name      String
-  email     String?
-  phone     String?
-  address   String?
-  notes     String?
-  companyId Int
-  isDeleted Boolean     @default(false)
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @default(now())
-  city      String?
-  country   String?
-  state     String?
-  unit      String?
-  zipCode   String?
-  company   Company     @relation(fields: [companyId], references: [id])
-  tags      ClientTag[]
-  credits   Credit[]
-  estimates Estimate[]
-  invoices  Invoice[]
-  jobs      Job[]
-  leads     Lead[]
-  payments  Payment[]
+  id           Int         @id @default(autoincrement())
+  name         String
+  email        String?
+  phone        String?
+  address      String?
+  notes        String?
+  companyId    Int
+  isDeleted    Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @default(now())
+  city         String?
+  country      String?
+  state        String?
+  unit         String?
+  zipCode      String?
+  clientNumber Int
+  company      Company     @relation(fields: [companyId], references: [id])
+  tags         ClientTag[]
+  credits      Credit[]
+  estimates    Estimate[]
+  invoices     Invoice[]
+  jobs         Job[]
+  leads        Lead[]
+  payments     Payment[]
+
+  @@unique([companyId, clientNumber])
 }
 
 model ClientTag {
@@ -129,6 +153,8 @@ model Job {
   tax             Float?           @default(0)
   total           Float?           @default(0)
   taxRateId       Int?
+  jobNumber       Int
+  jobIdentifier   String?
   calendarEvents  CalendarEvent[]
   files           FileAttachment[]
   invoice         Invoice?
@@ -137,12 +163,14 @@ model Job {
   estimate        Estimate?        @relation(fields: [estimateId], references: [id])
   jobType         JobType?         @relation(fields: [jobTypeId], references: [id])
   lead            Lead?            @relation(fields: [leadId], references: [id])
-  user            User?            @relation(fields: [userId], references: [id])
   taxRate         TaxRate?         @relation(fields: [taxRateId], references: [id])
+  user            User?            @relation(fields: [userId], references: [id])
   items           JobItem[]
   notifications   Notification[]
   payments        Payment[]
   tasks           Task[]
+
+  @@unique([companyId, jobNumber])
 }
 
 model JobType {
@@ -166,48 +194,48 @@ model JobSource {
 }
 
 model Invoice {
-  id           Int             @id @default(autoincrement())
-  invoiceNumber String?        @unique
-  total        Float
-  subtotal     Float
-  tax          Float           @default(0)
-  balance      Float
-  jobId        Int?            @unique
-  clientId     Int
-  companyId    Int
-  method       PaymentMethod?
-  status       InvoiceStatus   @default(Draft)
-  issuedAt     DateTime        @default(now())
-  dueDate      DateTime?
-  sentAt       DateTime?
-  paidAt       DateTime?
-  notes        String?
-  templateId   Int?
-  client       Client          @relation(fields: [clientId], references: [id])
-  company      Company         @relation(fields: [companyId], references: [id])
-  job          Job?            @relation(fields: [jobId], references: [id])
-  items        InvoiceItem[]
-  payments     Payment[]
-  template     InvoiceTemplate? @relation(fields: [templateId], references: [id])
+  id            Int              @id @default(autoincrement())
+  total         Float
+  balance       Float
+  jobId         Int?             @unique
+  clientId      Int
+  companyId     Int
+  method        PaymentMethod?
+  issuedAt      DateTime         @default(now())
+  dueDate       DateTime?
+  invoiceNumber String?          @unique
+  notes         String?
+  paidAt        DateTime?
+  sentAt        DateTime?
+  status        InvoiceStatus    @default(Draft)
+  subtotal      Float
+  tax           Float            @default(0)
+  templateId    Int?
+  client        Client           @relation(fields: [clientId], references: [id])
+  company       Company          @relation(fields: [companyId], references: [id])
+  job           Job?             @relation(fields: [jobId], references: [id])
+  template      InvoiceTemplate? @relation(fields: [templateId], references: [id])
+  items         InvoiceItem[]
+  payments      Payment[]
 }
 
 model InvoiceItem {
   id              Int            @id @default(autoincrement())
   name            String
-  description     String?
   quantity        Float
   price           Float
-  discount        Float?         @default(0)
-  tax             Float?         @default(0)
-  taxRateId       Int?
-  subtotal        Float
-  total           Float
   invoiceId       Int
+  description     String?
+  discount        Float?         @default(0)
   jobItemId       Int?
   pricebookItemId Int?
+  subtotal        Float
+  tax             Float?         @default(0)
+  taxRateId       Int?
+  total           Float
   invoice         Invoice        @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  taxRate         TaxRate?       @relation(fields: [taxRateId], references: [id])
   pricebookItem   PricebookItem? @relation(fields: [pricebookItemId], references: [id])
+  taxRate         TaxRate?       @relation(fields: [taxRateId], references: [id])
 
   @@index([invoiceId])
   @@index([taxRateId])
@@ -290,37 +318,26 @@ model Task {
 }
 
 model PricebookItem {
-  id            Int             @id @default(autoincrement())
+  id            Int            @id @default(autoincrement())
   name          String
   description   String?
   price         Float
   companyId     Int
   brand         String?
   category      String?
-  cost          Float           @default(0)
-  createdAt     DateTime        @default(now())
-  isActive      Boolean         @default(true)
-  isBookable    Boolean         @default(false)
-  isInventoried Boolean         @default(false)
-  isTaxable     Boolean         @default(true)
+  cost          Float          @default(0)
+  createdAt     DateTime       @default(now())
+  isActive      Boolean        @default(true)
+  isBookable    Boolean        @default(false)
+  isInventoried Boolean        @default(false)
+  isTaxable     Boolean        @default(true)
   modelNumber   String?
-  type          String          @default("Service")
-  updatedAt     DateTime        @updatedAt
+  type          String         @default("Service")
+  updatedAt     DateTime       @updatedAt
   estimates     EstimateItem[]
-  inventory     InventoryItem[]
-  jobItems      JobItem[]
   invoiceItems  InvoiceItem[]
-  company       Company         @relation(fields: [companyId], references: [id])
-}
-
-model InventoryItem {
-  id              Int            @id @default(autoincrement())
-  name            String
-  quantity        Int
-  companyId       Int
-  pricebookItemId Int?
-  company         Company        @relation(fields: [companyId], references: [id])
-  pricebookItem   PricebookItem? @relation(fields: [pricebookItemId], references: [id])
+  jobItems      JobItem[]
+  company       Company        @relation(fields: [companyId], references: [id])
 }
 
 model Notification {
@@ -336,13 +353,23 @@ model Notification {
 }
 
 model AuditLog {
-  id        Int      @id @default(autoincrement())
-  action    String
-  userId    Int?
-  companyId Int
-  createdAt DateTime @default(now())
-  company   Company  @relation(fields: [companyId], references: [id])
-  user      User?    @relation(fields: [userId], references: [id])
+  id           Int      @id @default(autoincrement())
+  action       String
+  userId       Int?
+  companyId    Int
+  createdAt    DateTime @default(now())
+  details      Json?
+  ipAddress    String?
+  resourceId   Int?
+  resourceType String?
+  userAgent    String?
+  company      Company  @relation(fields: [companyId], references: [id])
+  user         User?    @relation(fields: [userId], references: [id])
+
+  @@index([companyId, createdAt])
+  @@index([userId])
+  @@index([resourceType, resourceId])
+  @@index([action])
 }
 
 model Integration {
@@ -354,7 +381,7 @@ model Integration {
 }
 
 model Lead {
-  id        Int     @id @default(autoincrement())
+  id        Int      @id @default(autoincrement())
   name      String
   email     String?
   phone     String?
@@ -362,9 +389,13 @@ model Lead {
   clientId  Int?
   status    String?
   source    String?
+  amount    Float?   @default(0)
+  createdAt DateTime @default(now())
+  notes     String?
+  updatedAt DateTime @updatedAt
   jobs      Job[]
-  client    Client? @relation(fields: [clientId], references: [id])
-  company   Company @relation(fields: [companyId], references: [id])
+  client    Client?  @relation(fields: [clientId], references: [id])
+  company   Company  @relation(fields: [companyId], references: [id])
   tasks     Task[]
 }
 
@@ -408,21 +439,21 @@ model Payment {
 }
 
 model TaxRate {
-  id          Int           @id @default(autoincrement())
-  name        String
-  rate        Float
-  description String?
-  isDefault   Boolean       @default(false)
-  isActive    Boolean       @default(true)
-  companyId   Int
-  isGrouped   Boolean       @default(false)
-  agencyInfo  String?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  jobItems    JobItem[]
-  jobs        Job[]
+  id           Int           @id @default(autoincrement())
+  name         String
+  rate         Float
+  description  String?
+  isDefault    Boolean       @default(false)
+  isActive     Boolean       @default(true)
+  companyId    Int
+  isGrouped    Boolean       @default(false)
+  agencyInfo   String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
   invoiceItems InvoiceItem[]
-  company     Company       @relation(fields: [companyId], references: [id])
+  jobs         Job[]
+  jobItems     JobItem[]
+  company      Company       @relation(fields: [companyId], references: [id])
 }
 
 model JobItem {
@@ -471,12 +502,12 @@ model PaymentItem {
 }
 
 model FieldValidation {
-  id          Int      @id @default(autoincrement())
-  fieldId     String
-  label       String
-  isRequired  Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         Int      @id @default(autoincrement())
+  fieldId    String
+  label      String
+  isRequired Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@map("field_validations")
 }
@@ -486,14 +517,43 @@ model InvoiceTemplate {
   name               String
   companyId          Int
   isDefault          Boolean   @default(false)
-  content            Json      // Store layout and design options
-  headerConfig       Json?     // Header configuration
-  footerConfig       Json?     // Footer configuration
+  content            Json
+  headerConfig       Json?
+  footerConfig       Json?
   termsAndConditions String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
-  company            Company   @relation(fields: [companyId], references: [id])
   invoices           Invoice[]
+  company            Company   @relation(fields: [companyId], references: [id])
+}
+
+model CalendarSettings {
+  id             Int      @id @default(autoincrement())
+  companyId      Int      @unique
+  daySettings    Json
+  visibleHours   Json
+  showDoneJobs   Boolean  @default(true)
+  colorBy        String
+  scheduleFormat String   @default("{{client_name}} - {{job_type}}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  company        Company  @relation(fields: [companyId], references: [id])
+}
+
+model UserLocation {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  latitude     Float
+  longitude    Float
+  accuracy     Float?
+  timestamp    DateTime @default(now())
+  deviceId     String?
+  batteryLevel Float?
+  isMoving     Boolean  @default(false)
+  user         User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([timestamp])
 }
 
 enum Role {

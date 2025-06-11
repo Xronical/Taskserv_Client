@@ -28,15 +28,7 @@ interface PricebookFilters {
 export declare class PricebookService {
     private prismaClient;
     constructor(prismaClient?: PrismaClient);
-    listItems(companyId: number, filters?: PricebookFilters, limit?: number): Promise<({
-        inventory: {
-            name: string;
-            id: number;
-            companyId: number;
-            quantity: number;
-            pricebookItemId: number | null;
-        }[];
-    } & {
+    listItems(companyId: number, filters?: PricebookFilters, limit?: number): Promise<{
         name: string;
         id: number;
         isActive: boolean;
@@ -53,16 +45,8 @@ export declare class PricebookService {
         isInventoried: boolean;
         isTaxable: boolean;
         modelNumber: string | null;
-    })[]>;
+    }[]>;
     createItem(data: PricebookItemInput): Promise<{
-        inventory: {
-            name: string;
-            id: number;
-            companyId: number;
-            quantity: number;
-            pricebookItemId: number | null;
-        }[];
-    } & {
         name: string;
         id: number;
         isActive: boolean;

@@ -18,3 +18,5 @@ export { default as PricebookSelector } from './PricebookSelector';
 export { default as TimePicker } from './TimePicker';
 export { default as Tooltip } from './Tooltip';
 export { default as ToggleSwitch } from './ToggleSwitch';
+export { default as LocationTracker } from './LocationTracker';
+export { default as TechnicianMap } from './TechnicianMap';

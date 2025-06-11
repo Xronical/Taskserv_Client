@@ -6,10 +6,22 @@ interface ModalProps {
   onClose: () => void;
   title?: string;
   children: React.ReactNode;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
-export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
+export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 'sm' }) => {
   const modalRef = useRef<HTMLDivElement>(null);
+  
+  // Get size classes
+  const getSizeClasses = () => {
+    switch (size) {
+      case 'sm': return 'max-w-sm';
+      case 'md': return 'max-w-md';
+      case 'lg': return 'max-w-lg';
+      case 'xl': return 'max-w-xl';
+      default: return 'max-w-sm';
+    }
+  };
   
   // Close when clicking outside the modal
   useEffect(() => {
@@ -44,37 +56,25 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }
       document.removeEventListener('keydown', handleEsc);
     };
   }, [isOpen, onClose]);
-
   if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+    <div className="fixed inset-0 z-50 overflow-y-auto">      <div className="flex items-center justify-center min-h-screen px-4 py-6">
         <div className="fixed inset-0 transition-opacity" aria-hidden="true">
           <div className="absolute inset-0 bg-gray-500 opacity-75"></div>
-        </div>
-
-        {/* Modal container */}
+        </div>        {/* Modal container */}
         <div 
           ref={modalRef}
-          className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full"
-        >
-          {/* Modal header */}
-          <div className="px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-            <div className="flex justify-between items-center">
-              {title && <h3 className="text-lg leading-6 font-medium text-gray-900">{title}</h3>}
-              <button
-                onClick={onClose}
-                className="text-gray-400 hover:text-gray-500"
-              >
-                <XIcon className="h-6 w-6" />
-              </button>
+          className={`relative bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all w-full ${getSizeClasses()} max-h-[90vh]`}
+        >          {/* Modal body */}
+          <div className="overflow-y-auto max-h-[90vh]">
+            {title && (
+              <div className="px-6 py-4 border-b border-gray-200">
+                <h3 className="text-lg font-medium text-gray-900">{title}</h3>
+              </div>
+            )}
+            <div className={title ? "p-0" : "p-6"}>
+              {children}
             </div>
-          </div>
-
-          {/* Modal body */}
-          <div className="px-4 pb-5 sm:p-6">
-            {children}
           </div>
         </div>
       </div>

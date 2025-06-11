@@ -190,11 +190,17 @@ const Users: React.FC = () => {
       accessor: (user: User) => new Date(user.createdAt).toLocaleDateString(),
       sortable: true,
       onClick: () => handleSort('createdAt')
-    },
-    {
+    },    {
       header: 'Actions',
       accessor: (user: User) => (
         <div className="flex space-x-2">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => history.push(`/user-settings/${user.id}`)}
+          >
+            Settings
+          </Button>
           <Button
             variant={user.isActive ? 'danger' : 'secondary'}
             size="sm"

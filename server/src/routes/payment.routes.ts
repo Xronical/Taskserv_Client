@@ -15,7 +15,7 @@ router.post(
   '/',
   [
     body('amount').isFloat({ min: 0.01 }).withMessage('Amount must be greater than 0'),
-    body('paymentMethod').isIn(['Card', 'ACH', 'Cash', 'Check', 'WorkizPay']).withMessage('Invalid payment method'),
+    body('paymentMethod').isIn(['Card', 'ACH', 'Cash', 'Check', 'TaskServPay']).withMessage('Invalid payment method'),
     body('clientId').isInt({ min: 1 }).withMessage('Valid client ID is required'),
     body('invoiceId').optional().isInt({ min: 1 }).withMessage('Invoice ID must be a valid integer'),
     body('jobId').optional().isInt({ min: 1 }).withMessage('Job ID must be a valid integer'),
@@ -60,7 +60,7 @@ router.put(
   '/:id',
   [
     body('amount').optional().isFloat({ min: 0.01 }).withMessage('Amount must be greater than 0'),
-    body('paymentMethod').optional().isIn(['Card', 'ACH', 'Cash', 'Check', 'WorkizPay']).withMessage('Invalid payment method'),
+    body('paymentMethod').optional().isIn(['Card', 'ACH', 'Cash', 'Check', 'TaskServPay']).withMessage('Invalid payment method'),
     body('status').optional().isIn(['Pending', 'Completed', 'Failed', 'Refunded', 'Voided']).withMessage('Invalid payment status'),
     body('clientId').optional().isInt({ min: 1 }).withMessage('Valid client ID is required'),
     body('invoiceId').optional().isInt({ min: 1 }).withMessage('Invoice ID must be a valid integer'),

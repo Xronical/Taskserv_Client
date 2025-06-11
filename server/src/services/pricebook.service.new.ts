@@ -52,13 +52,9 @@ export class PricebookService {
       ];
     }
 
-    return this.prismaClient.pricebookItem.findMany({
-      where,
+    return this.prismaClient.pricebookItem.findMany({      where,
       orderBy: {
         name: 'asc'
-      },
-      include: {
-        inventory: true
       }
     });
   }
@@ -93,13 +89,9 @@ export class PricebookService {
   }
 
   async findById(id: number, companyId: number) {
-    return this.prismaClient.pricebookItem.findFirst({
-      where: {
+    return this.prismaClient.pricebookItem.findFirst({      where: {
         id,
         companyId
-      },
-      include: {
-        inventory: true
       }
     });
   }

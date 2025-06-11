@@ -5,6 +5,7 @@ const prisma_1 = require("../config/prisma");
 const client_1 = require("@prisma/client");
 const email_service_1 = require("./email.service");
 const pdfService_1 = require("./pdfService");
+const invoice_balance_utils_1 = require("../utils/invoice-balance-utils");
 class InvoiceService {
     async create(data) {
         // Generate a unique invoice number if not provided
@@ -21,28 +22,50 @@ class InvoiceService {
         });
     }
     async findAll(companyId) {
-        return prisma_1.prisma.invoice.findMany({
+        const invoices = await prisma_1.prisma.invoice.findMany({
             where: { companyId },
             include: {
                 client: true,
-                job: true,
-                items: true
+                job: {
+                    include: {
+                        payments: true // Include job payments
+                    }
+                },
+                items: true,
+                payments: true // Always include direct invoice payments
             },
             orderBy: { issuedAt: 'desc' }
         });
+        // Calculate correct balance and status for each invoice
+        return invoices.map(invoice => {
+            const { balance, status } = (0, invoice_balance_utils_1.calculateInvoiceBalanceAndStatus)(invoice);
+            return Object.assign(Object.assign({}, invoice), { balance, status: status });
+        });
     }
     async findById(id, companyId) {
-        return prisma_1.prisma.invoice.findFirst({
+        const invoice = await prisma_1.prisma.invoice.findFirst({
             where: {
                 id,
                 companyId
             },
             include: {
                 client: true,
-                job: true,
-                items: true
+                job: {
+                    include: {
+                        payments: true // Include job payments
+                    }
+                },
+                items: true,
+                payments: true // Always include direct invoice payments
             }
         });
+        if (invoice) {
+            // Calculate correct balance and status from payment data
+            const { balance, status } = (0, invoice_balance_utils_1.calculateInvoiceBalanceAndStatus)(invoice);
+            // Return the invoice with correct balance and status
+            return Object.assign(Object.assign({}, invoice), { balance, status: status });
+        }
+        return invoice;
     }
     async createFromJob(jobId, companyId) {
         const job = await prisma_1.prisma.job.findFirst({

@@ -1,5 +1,4 @@
 export * from './pricebook.service';
-export * from './inventory.service';
 export * from './calendar.service';
 export * from './client.service';
 export * from './company.service';
@@ -8,3 +7,4 @@ export * from './invoice.service';
 export * from './job.service';
 export * from './lead.service';
 export * from './user.service';
+export * from './auditLog.service';

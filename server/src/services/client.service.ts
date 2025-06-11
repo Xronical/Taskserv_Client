@@ -33,37 +33,20 @@ type ClientUpdateInput = {
   };
 };
 
-export class ClientService {
-  static async findAll(companyId: number) {
+export class ClientService {  static async findAll(companyId: number) {
     try {
-      console.log('ClientService.findAll called with companyId:', companyId);
-      const clients = await prisma.client.findMany({
+      console.log('ClientService.findAll called with companyId:', companyId);      const clients = await prisma.client.findMany({
         where: {
           companyId,
           isDeleted: false
-        },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          phone: true,
-          address: true,
-          unit: true,
-          city: true,
-          state: true,
-          zipCode: true,
-          country: true,
-          notes: true,
-          companyId: true,
-          createdAt: true,
-          updatedAt: true,
-          isDeleted: true,
+        },        include: {
           jobs: {
             where: {
               isDeleted: false,
             },
             select: {
               id: true,
+              jobNumber: true,
               title: true, 
               description: true,
               status: true,
@@ -122,6 +105,7 @@ export class ClientService {
       },
       select: {
         id: true,
+        clientNumber: true,
         name: true,
         email: true,
         phone: true,
@@ -145,9 +129,9 @@ export class ClientService {
         jobs: {
           where: {
             isDeleted: false,
-          },
-          select: {
+          },          select: {
             id: true,
+            jobNumber: true,
             title: true,
             description: true,
             status: true,
@@ -219,10 +203,128 @@ export class ClientService {
 
     return client;
   }
+  static async findByClientNumber(clientNumber: number, companyId: number) {
+    const client = await prisma.client.findFirst({
+      where: {
+        clientNumber,
+        companyId,
+        isDeleted: false
+      },
+      select: {
+        id: true,
+        clientNumber: true,
+        name: true,
+        email: true,
+        phone: true,
+        address: true,
+        unit: true,
+        city: true,
+        state: true,
+        zipCode: true,
+        country: true,
+        notes: true,
+        companyId: true,
+        createdAt: true,
+        updatedAt: true,
+        isDeleted: true,
+        tags: {
+          select: {
+            id: true,
+            name: true
+          }
+        },
+        jobs: {
+          where: {
+            isDeleted: false,
+          },
+          select: {
+            id: true,
+            jobNumber: true,
+            title: true,
+            description: true,
+            status: true,
+            scheduledAt: true,
+            endTime: true,
+            jobContactName: true,
+            jobContactPhone: true,
+            jobAddress: true,
+            jobType: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            createdAt: true
+          },
+          orderBy: {
+            createdAt: 'desc',
+          },
+        },
+        estimates: {
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            total: true,
+            createdAt: true
+          }
+        },
+        invoices: {
+          select: {
+            id: true,
+            total: true,
+            balance: true,
+            status: true,
+            issuedAt: true
+          }
+        }
+      }
+    });
 
+    if (client) {
+      // Add minimal client info to jobs to prevent circular references
+      const jobsWithClientInfo = client.jobs.map(job => ({
+        ...job,
+        client: {
+          id: client.id,
+          name: client.name,
+          phone: client.phone,
+          email: client.email,
+          address: client.address
+        }
+      }));
+
+      // Calculate stats
+      const stats = {
+        pastDue: (client.invoices || []).reduce((sum, inv) => sum + (inv.balance || 0), 0),
+        due: (client.invoices || []).reduce((sum, inv) => sum + (inv.total || 0), 0),
+        totalRevenue: (client.invoices || []).reduce((sum, inv) => sum + ((inv.total || 0) - (inv.balance || 0)), 0),
+        estimates: (client.estimates || []).length
+      };
+
+      return {
+        ...client,
+        jobs: jobsWithClientInfo,
+        stats
+      };
+    }
+
+    return client;
+  }
+  
   static async create(data: ClientCreateInput) {
+    // Generate the next client number for this company
+    const lastClient = await prisma.client.findFirst({
+      where: { companyId: data.company.connect.id },
+      orderBy: { clientNumber: 'desc' },
+      select: { clientNumber: true }
+    });
+    
+    const nextClientNumber = (lastClient?.clientNumber || 0) + 1;
+
     const clientData: Prisma.ClientCreateInput = {
       ...data,
+      clientNumber: nextClientNumber,
       createdAt: new Date(),
       updatedAt: new Date(),
     };

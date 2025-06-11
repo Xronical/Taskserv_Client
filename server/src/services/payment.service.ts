@@ -53,14 +53,9 @@ export class PaymentService {
       if (!invoice) {
         throw new NotFoundError('Invoice not found');
       }
-      
-      // Update invoice balance
-      await prisma.invoice.update({
-        where: { id: data.invoiceId },
-        data: { balance: { decrement: data.amount } }
-      });
     }
-      // Start a transaction to handle payment creation and balance updates
+
+    // Start a transaction to handle payment creation and balance updates 
     return prisma.$transaction(async (tx) => {
       // Create the payment first
       const payment = await tx.payment.create({
@@ -95,7 +90,9 @@ export class PaymentService {
         for (const item of data.paymentItems) {
           const jobItem = await tx.jobItem.findUnique({
             where: { id: item.jobItemId }
-          });          if (jobItem) {
+          });
+          
+          if (jobItem) {
             // Calculate item totals properly
             const subtotal = Number((jobItem.price * jobItem.quantity).toFixed(2));
             const discount = Number((jobItem.discount || 0).toFixed(2));
@@ -114,7 +111,7 @@ export class PaymentService {
             
             const itemTotal = Number((netTotal + taxAmount).toFixed(2));
             
-            // Get all valid payments for this item including the new one
+            // Get all valid payments for this item
             const existingPayments = await tx.paymentItem.findMany({
               where: { 
                 jobItemId: jobItem.id,
@@ -137,7 +134,9 @@ export class PaymentService {
             });
           }
         }
-      }      // Update job total balance
+      }
+
+      // Update job total balance if needed
       if (data.jobId) {
         // Get job items with payments and tax rates
         const jobItems = await tx.jobItem.findMany({
@@ -183,7 +182,8 @@ export class PaymentService {
             balance: Number((acc.total + itemTotal - totalPaid).toFixed(2))
           };
         }, { subtotal: 0, tax: 0, total: 0, balance: 0 });
-          await tx.job.update({
+
+        await tx.job.update({
           where: { id: data.jobId },
           data: {
             subtotal: totals.subtotal,
@@ -192,6 +192,34 @@ export class PaymentService {
             balance: totals.balance
           }
         });
+      }
+
+      // Update invoice balance and status if this payment is for an invoice
+      if (data.invoiceId) {
+        const invoice = await tx.invoice.findUnique({
+          where: { id: data.invoiceId }
+        });
+        
+        if (invoice) {
+          // Calculate new balance
+          const newBalance = Number((invoice.balance - data.amount).toFixed(2));
+          let newStatus = invoice.status;
+
+          if (newBalance <= 0) {
+            newStatus = 'Paid';
+          } else if (newBalance < invoice.total) {
+            newStatus = 'PartiallyPaid';
+          }
+
+          await tx.invoice.update({
+            where: { id: data.invoiceId },
+            data: {
+              balance: newBalance,
+              status: newStatus,
+              paidAt: newBalance <= 0 ? new Date() : undefined
+            }
+          });
+        }
       }
 
       return payment;

@@ -8,7 +8,7 @@ CREATE TYPE "JobStatus" AS ENUM ('Submitted', 'InProgress', 'Pending', 'WaitingO
 CREATE TYPE "EstimateStatus" AS ENUM ('Draft', 'Sent', 'Approved', 'Rejected');
 
 -- CreateEnum
-CREATE TYPE "PaymentMethod" AS ENUM ('Card', 'ACH', 'Cash', 'Check', 'WorkizPay');
+CREATE TYPE "PaymentMethod" AS ENUM ('Card', 'ACH', 'Cash', 'Check', 'TaskServPay');
 
 -- CreateTable
 CREATE TABLE "Company" (

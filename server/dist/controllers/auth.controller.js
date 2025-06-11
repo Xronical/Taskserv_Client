@@ -31,6 +31,7 @@ class AuthController {
                     name: user.name,
                     companyId: user.companyId,
                     role: user.role, // Include role in register response for consistency
+                    trackLocation: user.trackLocation, // Include trackLocation field
                 },
                 token,
             });
@@ -55,6 +56,7 @@ class AuthController {
                     name: user.name,
                     companyId: user.companyId,
                     role: user.role, // Include role in login response
+                    trackLocation: user.trackLocation, // Include trackLocation field
                 },
                 token,
             });

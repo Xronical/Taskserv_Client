@@ -27,14 +27,14 @@ export class AuthController {
       const { user, token } = await AuthService.register(validatedData);
       
       console.log('Registration successful for user:', user.id);
-      
-      res.status(201).json({
+        res.status(201).json({
         user: {
           id: user.id,
           email: user.email,
           name: user.name,
           companyId: user.companyId,
           role: user.role, // Include role in register response for consistency
+          trackLocation: user.trackLocation, // Include trackLocation field
         },
         token,
       });
@@ -52,15 +52,14 @@ export class AuthController {
   static async login(req: Request, res: Response) {
     try {
       const validatedData = loginSchema.parse(req.body);
-      const { user, token } = await AuthService.login(validatedData);
-
-      res.json({
+      const { user, token } = await AuthService.login(validatedData);      res.json({
         user: {
           id: user.id,
           email: user.email,
           name: user.name,
           companyId: user.companyId,
           role: user.role, // Include role in login response
+          trackLocation: user.trackLocation, // Include trackLocation field
         },
         token,
       });

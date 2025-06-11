@@ -14,10 +14,9 @@ interface CompanyProfileData {
   country: string;
   phone: string;
   email: string;
-  website: string;
-  timezone: string;
+  website: string;  timezone: string;
   logo?: File | null;
-  workizEmail?: string;
+  taskservEmail?: string;
   notifications?: boolean;
 }
 
@@ -32,10 +31,9 @@ const CompanyProfile: React.FC = () => {  const [formData, setFormData] = useSta
     country: '',
     phone: '',
     email: '',
-    website: '',
-    timezone: '',
+    website: '',    timezone: '',
     logo: null,
-    workizEmail: '',
+    taskservEmail: '',
     notifications: false
   });
     const [previewUrl, setPreviewUrl] = useState<string>('');
@@ -281,21 +279,19 @@ const CompanyProfile: React.FC = () => {  const [formData, setFormData] = useSta
                   </p>
                 </div>
               </div>
-            </Card>
-
-            {/* Workiz Integration Card */}
-            <Card title="Workiz Integration">
+            </Card>            {/* TaskServ Integration Card */}
+            <Card title="TaskServ Integration">
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Workiz Email
+                    TaskServ Email
                   </label>
                   <Input
                     type="email"
-                    name="workizEmail"
-                    value={formData.workizEmail || ''}
+                    name="taskservEmail"
+                    value={formData.taskservEmail || ''}
                     onChange={handleInputChange}
-                    placeholder="Enter Workiz email"
+                    placeholder="Enter TaskServ email"
                   />
                 </div>
               </div>

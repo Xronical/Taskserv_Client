@@ -15,7 +15,6 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 __exportStar(require("./pricebook.service"), exports);
-__exportStar(require("./inventory.service"), exports);
 __exportStar(require("./calendar.service"), exports);
 __exportStar(require("./client.service"), exports);
 __exportStar(require("./company.service"), exports);
@@ -24,3 +23,4 @@ __exportStar(require("./invoice.service"), exports);
 __exportStar(require("./job.service"), exports);
 __exportStar(require("./lead.service"), exports);
 __exportStar(require("./user.service"), exports);
+__exportStar(require("./auditLog.service"), exports);

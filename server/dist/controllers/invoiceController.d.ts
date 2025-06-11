@@ -35,6 +35,10 @@ export declare class InvoiceController {
      * Send invoice by email
      */
     sendInvoiceEmail(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
+    /**
+     * Update invoice status
+     */
+    updateStatus(req: Request, res: Response): Promise<Response<any, Record<string, any>>>;
 }
 declare const _default: InvoiceController;
 export default _default;

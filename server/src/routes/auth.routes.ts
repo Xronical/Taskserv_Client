@@ -1,9 +1,10 @@
 import { Router, RequestHandler } from 'express';
 import { AuthController } from '../controllers/auth.controller';
+import { auditAuth } from '../middleware/auditLog';
 
 const router = Router();
 
-router.post('/register', AuthController.register as RequestHandler);
-router.post('/login', AuthController.login as RequestHandler);
+router.post('/register', auditAuth('USER_REGISTER'), AuthController.register as RequestHandler);
+router.post('/login', auditAuth('USER_LOGIN'), AuthController.login as RequestHandler);
 
 export default router;

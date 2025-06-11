@@ -11,5 +11,19 @@ class CompanyService {
             },
         });
     }
+    static async findById(id) {
+        return prisma_1.prisma.company.findUnique({
+            where: { id },
+        });
+    }
+    static async updateNumberingSettings(companyId, settings) {
+        return prisma_1.prisma.company.update({
+            where: { id: companyId },
+            data: {
+                useCodedJobIdentifiers: settings.useCodedJobIdentifiers,
+                startingJobNumber: settings.startingJobNumber,
+            },
+        });
+    }
 }
 exports.CompanyService = CompanyService;

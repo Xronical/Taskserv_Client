@@ -33,7 +33,14 @@ export const formatCurrency = (amount: number): string => {
  * Format a date as a string
  */
 export const formatDate = (date: Date | string, format: string = 'MM/dd/yyyy'): string => {
+  if (!date) return '';
+  
   const d = typeof date === 'string' ? new Date(date) : date;
+  
+  // Check if the date is valid
+  if (isNaN(d.getTime())) {
+    return 'Invalid Date';
+  }
   
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -57,4 +64,17 @@ export const validatePhoneNumber = (phone: string): boolean => {
   // Remove all non-digit characters and check length
   const digits = phone.replace(/\D/g, '');
   return digits.length >= 10;
+};
+
+/**
+ * Format job status for display with proper spacing
+ */
+export const formatJobStatus = (status: string): string => {
+  if (!status) return status;
+  
+  // Convert camelCase to spaced format
+  // InProgress -> In Progress
+  // WaitingOnParts -> Waiting On Parts  
+  // AwaitingApproval -> Awaiting Approval
+  return status.replace(/([A-Z])/g, ' $1').trim();
 };

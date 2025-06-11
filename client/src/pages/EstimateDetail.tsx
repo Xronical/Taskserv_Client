@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useHistory } from 'react-router-dom';
+import { useParams, useHistory, useLocation } from 'react-router-dom';
 import { api } from '../utils/apiConfig';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
@@ -22,9 +22,13 @@ interface EstimateItemForm {
 }
 
 const EstimateDetail: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{ id?: string }>();
   const history = useHistory();
-  const [isNew, setIsNew] = useState(id === 'new');
+  const location = useLocation();
+  
+  // Determine if this is a new estimate by checking the path or if id is undefined/new
+  const isNewEstimate = location.pathname === '/estimates/new' || id === 'new' || !id;
+  const [isNew, setIsNew] = useState(isNewEstimate);
     // State
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -64,12 +68,11 @@ const EstimateDetail: React.FC = () => {
     quantity: 1,
     price: 0,
     tax: 0
-  };
-  // Fetch data on component mount
+  };  // Fetch data on component mount
   useEffect(() => {
     fetchClients();
     fetchDefaultTaxRate();
-    if (!isNew) {
+    if (!isNew && id) {
       fetchEstimate();
     } else {
       setIsLoading(false);
@@ -81,7 +84,18 @@ const EstimateDetail: React.FC = () => {
       setItems([]);
       setNotes('');
     }
-  }, [id]);
+  }, [id, isNew]);
+  // Handle URL parameters for pre-populating client when creating a new estimate
+  useEffect(() => {
+    if (isNew && location.search) {
+      const searchParams = new URLSearchParams(location.search);
+      const clientId = searchParams.get('clientId');
+      
+      if (clientId && !isNaN(Number(clientId))) {
+        setSelectedClient(Number(clientId));
+      }
+    }
+  }, [isNew, location.search]);
 
   // Calculate financials whenever items change
   useEffect(() => {
@@ -284,6 +298,11 @@ const EstimateDetail: React.FC = () => {
       return;
     }
     
+    if (estimate?.status !== 'Approved') {
+      setError('Only approved estimates can be converted to jobs.');
+      return;
+    }
+    
     try {
       await api.post(`/estimates/${id}/convert`);
       history.push('/jobs');
@@ -341,12 +360,55 @@ const EstimateDetail: React.FC = () => {
     const client = clients.find(c => c.id === clientId);
     return client ? client.name : 'Unknown Client';
   };
-
   // Get estimate number
   const getEstimateNumber = (): string => {
     if (!id || isNew) return 'New Estimate';
     const prefix = Math.floor(parseInt(id) / 100) * 100;
     return `Estimate #${prefix}-${parseInt(id) % 100}`;
+  };
+
+  // Handle email navigation
+  const handleEmail = () => {
+    if (!id || isNew) {
+      setError('Please save the estimate first before sending email');
+      return;
+    }
+    history.push(`/estimates/${id}/email`);
+  };
+
+  // Handle PDF download
+  const handleDownloadPDF = async () => {
+    if (!id || isNew) {
+      setError('Please save the estimate first before downloading PDF');
+      return;
+    }
+    
+    try {
+      const estimateId = parseInt(id);
+      if (isNaN(estimateId)) {
+        setError('Invalid estimate ID');
+        return;
+      }
+      
+      // Use axios to make authenticated request for PDF blob
+      const response = await api.get(`/estimates/${estimateId}/pdf`, {
+        responseType: 'blob'
+      });
+      
+      // Create blob and download link
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Estimate-${estimateId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError('Error downloading PDF');
+      console.error('PDF download error:', err);
+    }
   };
   if (isLoading) {
     return (
@@ -390,7 +452,36 @@ const EstimateDetail: React.FC = () => {
             </div>
           )}
         </div>
-      </div>      {/* Error message */}
+      </div>      {/* Action Buttons */}
+      {!isNew && (
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+          <div className="flex flex-wrap gap-3">
+            <Button
+              variant="secondary"
+              onClick={handleDownloadPDF}
+              className="flex items-center"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Download PDF
+            </Button>
+
+            <Button
+              variant="primary"
+              onClick={handleEmail}
+              className="flex items-center bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              Send Email
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Error message */}
       {error && (
         <div className="mb-5 p-4 bg-red-50 border border-red-100 rounded-lg text-red-700 animate-fadeIn shadow-sm">
           <div className="flex items-center">
@@ -782,23 +873,23 @@ const EstimateDetail: React.FC = () => {
               </select>
             </div>
 
-            {/* Sync to Job button */}
-            <div className="p-4 border-b border-gray-200">
-              <Button
-                variant="secondary"
-                className={`w-full flex items-center justify-center py-2.5 ${
-                  isNew 
-                    ? "bg-gray-100 text-gray-500 border-gray-200" 
-                    : "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
-                }`}
-                onClick={() => setIsSyncJobModalOpen(true)}
-                disabled={isNew}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            {/* Sync to Job button */}            <div className="p-4 border-b border-gray-200">
+              <div title={isNew ? "Save estimate first to sync" : estimate?.status !== 'Approved' ? "Only approved estimates can be converted to jobs" : "Convert to job"}>
+                <Button
+                  variant="secondary"
+                  className={`w-full flex items-center justify-center py-2.5 ${
+                    isNew || estimate?.status !== 'Approved'
+                      ? "bg-gray-100 text-gray-500 border-gray-200" 
+                      : "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
+                  }`}
+                  onClick={() => setIsSyncJobModalOpen(true)}
+                  disabled={isNew || estimate?.status !== 'Approved'}
+                >                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
                 </svg>
-                {isNew ? "Save estimate first to sync" : "Sync to Job"}
+                {isNew ? "Save estimate first to sync" : estimate?.status !== 'Approved' ? "Requires Approved Status" : "Sync to Job"}
               </Button>
+              </div>
             </div>
 
             {/* Financial Summary */}
@@ -1123,7 +1214,7 @@ const EstimateDetail: React.FC = () => {
                   
                   <div className="mt-4">
                     <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1 text-blue-500" fill="none" viewBox="0 0 24" stroke="currentColor">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h7" />
                       </svg>
                       Description
@@ -1162,7 +1253,7 @@ const EstimateDetail: React.FC = () => {
                   <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
                     <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center justify-center">
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd" />
                       </svg>
                       Price*
                     </label>
@@ -1274,7 +1365,7 @@ const EstimateDetail: React.FC = () => {
               <div className="flex items-center mb-5">
                 <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center mr-4 flex-shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2H9a2 2 0 00-2 2v2M7 7h10" />
                   </svg>
                 </div>
                 <div>

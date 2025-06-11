@@ -44,20 +44,23 @@ export class InvoiceService {
       },
       orderBy: { issuedAt: 'desc' },
     });
-  }
-
-  /**
+  }  /**
    * Get a single invoice by ID
    */
-  async getInvoiceById(id: number, companyId: number) {
+  async getInvoiceById(id: number, companyId: number): Promise<any> {
     // Defensive: ensure id is a number and not undefined/null
     if (!id || typeof id !== 'number' || isNaN(id)) {
       console.error('[InvoiceService] getInvoiceById: Invalid id', id);
       throw new NotFoundError('Invoice not found (invalid id)');
     }
     console.log('[InvoiceService] getInvoiceById:', { id, companyId });
+    
+    // Use strict matching for company ID to ensure correct invoice is retrieved
     const invoice = await prisma.invoice.findFirst({
-      where: { id, companyId },
+      where: { 
+        id, 
+        companyId
+      },
       include: {
         client: true,
         job: {
@@ -91,22 +94,47 @@ export class InvoiceService {
         template: true,
       },
     });
-    console.log('[InvoiceService] getInvoiceById result:', invoice);
+    
+    console.log('[InvoiceService] getInvoiceById result:', 
+      invoice ? 
+      { 
+        id: invoice.id, 
+        invoiceNumber: invoice.invoiceNumber,
+        clientId: invoice.clientId,
+        clientName: invoice.client?.name,
+        companyId: invoice.companyId
+      } : 
+      'Invoice not found'
+    );
 
     if (!invoice) {
       throw new NotFoundError('Invoice not found');
     }
 
+    // Verify that the invoice belongs to the correct client
+    if (invoice.job && invoice.job.clientId !== invoice.clientId) {
+      console.error(`[InvoiceService] Client ID mismatch: Invoice client ID (${invoice.clientId}) doesn't match job client ID (${invoice.job.clientId})`);
+      
+      // Auto-fix the client ID if there's a mismatch
+      await prisma.invoice.update({
+        where: { id: invoice.id },
+        data: { clientId: invoice.job.clientId }
+      });
+      
+      // Reload the invoice with the correct client
+      return this.getInvoiceById(id, companyId);
+    }
+
     return invoice;
   }
-
   /**
    * Create a new invoice from job data
    */
   async createInvoiceFromJob(jobId: number, companyId: number) {
     // Get the job with its items
     const job = await prisma.job.findFirst({
-      where: { id: jobId, companyId },      include: {
+      where: { id: jobId, companyId },      
+      include: {
         client: true,
         items: {
           include: {
@@ -121,6 +149,11 @@ export class InvoiceService {
 
     if (!job) {
       throw new NotFoundError('Job not found');
+    }
+
+    // Verify client information
+    if (!job.clientId || !job.client) {
+      throw new Error('Job is missing client information');
     }
 
     // Check if job already has an invoice

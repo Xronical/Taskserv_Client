@@ -7,4 +7,5 @@ export declare class ClientController {
     static delete: CustomRequestHandler;
     static search: CustomRequestHandler;
     static getDetails: CustomRequestHandler;
+    static getDetailsByClientNumber: CustomRequestHandler;
 }

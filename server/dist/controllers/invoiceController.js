@@ -256,6 +256,41 @@ class InvoiceController {
             });
         }
     }
+    /**
+     * Update invoice status
+     */
+    async updateStatus(req, res) {
+        try {
+            const { companyId } = req.user;
+            const { id } = req.params;
+            const { status } = req.body;
+            if (!status) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'Status is required',
+                });
+            }
+            const invoice = await invoiceService_1.default.updateInvoice(Number(id), companyId, { status });
+            return res.status(200).json({
+                success: true,
+                data: invoice,
+                message: 'Invoice status updated successfully',
+            });
+        }
+        catch (error) {
+            console.error('Error in updateStatus:', error);
+            if (error instanceof not_found_error_1.NotFoundError) {
+                return res.status(404).json({
+                    success: false,
+                    error: error.message,
+                });
+            }
+            return res.status(500).json({
+                success: false,
+                error: error.message || 'Failed to update invoice status',
+            });
+        }
+    }
 }
 exports.InvoiceController = InvoiceController;
 exports.default = new InvoiceController();

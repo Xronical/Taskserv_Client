@@ -2,6 +2,7 @@ import { prisma } from '../config/prisma';
 import { Invoice, Prisma, PaymentMethod, InvoiceStatus } from '@prisma/client';
 import { EmailService } from './email.service';
 import { PDFService } from './pdfService';
+import { calculateInvoiceBalanceAndStatus } from '../utils/invoice-balance-utils';
 
 export class InvoiceService {
   async create(data: Prisma.InvoiceCreateInput): Promise<Invoice> {
@@ -18,32 +19,63 @@ export class InvoiceService {
         items: true
       }
     });
-  }
-
-  async findAll(companyId: number): Promise<Invoice[]> {
-    return prisma.invoice.findMany({
+  }  async findAll(companyId: number): Promise<Invoice[]> {
+    const invoices = await prisma.invoice.findMany({
       where: { companyId },
       include: {
         client: true,
-        job: true,
-        items: true
+        job: {
+          include: {
+            payments: true // Include job payments
+          }
+        },
+        items: true,
+        payments: true // Always include direct invoice payments
       },
       orderBy: { issuedAt: 'desc' }
     });
-  }
 
-  async findById(id: number, companyId: number): Promise<Invoice | null> {
-    return prisma.invoice.findFirst({
+    // Calculate correct balance and status for each invoice
+    return invoices.map(invoice => {
+      const { balance, status } = calculateInvoiceBalanceAndStatus(invoice);
+      
+      return {
+        ...invoice,
+        balance,
+        status: status as InvoiceStatus
+      };
+    });
+  }  async findById(id: number, companyId: number): Promise<Invoice | null> {
+    const invoice = await prisma.invoice.findFirst({
       where: { 
         id,
         companyId
       },
       include: {
         client: true,
-        job: true,
-        items: true
+        job: {
+          include: {
+            payments: true // Include job payments
+          }
+        },
+        items: true,
+        payments: true // Always include direct invoice payments
       }
     });
+
+    if (invoice) {
+      // Calculate correct balance and status from payment data
+      const { balance, status } = calculateInvoiceBalanceAndStatus(invoice);
+      
+      // Return the invoice with correct balance and status
+      return {
+        ...invoice,
+        balance,
+        status: status as InvoiceStatus
+      };
+    }
+
+    return invoice;
   }
 
   async createFromJob(jobId: number, companyId: number): Promise<Invoice> {

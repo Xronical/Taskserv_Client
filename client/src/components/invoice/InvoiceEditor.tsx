@@ -197,18 +197,24 @@ const InvoiceEditor: React.FC<{}> = () => {
       setLoading(true);
       setError(null);
 
-      try {
-        const urlParams = new URLSearchParams(window.location.search);
+      try {        const urlParams = new URLSearchParams(window.location.search);
         const jobIdFromUrl = urlParams.get('jobId');
-        console.log('Loading invoice data:', { jobIdFromUrl, isEditing, id });
-
-        // Fetch all necessary data
+        const jobNumberFromUrl = urlParams.get('jobNumber');
+        console.log('Loading invoice data:', { jobIdFromUrl, jobNumberFromUrl, isEditing, id });        // Fetch all necessary data
         const [clientsResponse, jobsResponse, taxRatesResponse, templatesResponse] = await Promise.all([
           api.get('/clients'),
           api.get('/jobs'),
           api.get('/tax-rates'),
           api.get('/invoice-templates')
         ]);
+
+        console.log('🔍 DEBUG: API Responses:');
+        console.log('  Jobs API response:', {
+          status: jobsResponse.status,
+          dataStructure: typeof jobsResponse.data,
+          hasData: !!jobsResponse.data?.data,
+          jobCount: Array.isArray(jobsResponse.data?.data) ? jobsResponse.data.data.length : 'N/A'
+        });
 
         // Set base data
         const taxRatesData = Array.isArray(taxRatesResponse.data?.data) 
@@ -219,7 +225,9 @@ const InvoiceEditor: React.FC<{}> = () => {
         setTaxRates(taxRatesData);
         
         setClients(Array.isArray(clientsResponse.data?.data) ? clientsResponse.data.data : []);
-        setJobs(Array.isArray(jobsResponse.data?.data) ? jobsResponse.data.data : []);
+        const jobsData = Array.isArray(jobsResponse.data?.data) ? jobsResponse.data.data : [];
+        setJobs(jobsData);
+        console.log('📊 Jobs loaded:', jobsData.length, 'total jobs for current company');
         setTemplates(Array.isArray(templatesResponse.data?.data) ? templatesResponse.data.data : []);        // Handle editing existing invoice
         if (isEditing && id) {
           const invoiceId = parseInt(id);
@@ -269,13 +277,66 @@ const InvoiceEditor: React.FC<{}> = () => {
 
           if (invoice.client.id) {
             setFilteredJobs(jobsResponse.data?.data?.filter((job: Job) => job.clientId === invoice.client.id) || []);
-          }
-        }
+          }        }
         // Handle creating invoice from job
-        else if (jobIdFromUrl) {
-          const jobId = parseInt(jobIdFromUrl);
-          if (!isNaN(jobId)) {
-            await handleJobSelect(jobId);
+        else if (jobIdFromUrl || jobNumberFromUrl) {
+          let targetJobId: number | null = null;
+          
+          // If jobId is provided, use it directly
+          if (jobIdFromUrl) {
+            const jobId = parseInt(jobIdFromUrl);
+            if (!isNaN(jobId)) {
+              targetJobId = jobId;
+            }
+          }          // If jobNumber is provided, fetch the job directly by job number
+          else if (jobNumberFromUrl) {
+            const jobNumber = parseInt(jobNumberFromUrl);
+            if (!isNaN(jobNumber)) {
+              try {
+                console.log(`🔍 Looking up job #${jobNumber} using direct API endpoint...`);
+                
+                // Force a new API call directly to the job number endpoint
+                // This ensures we don't rely on client-side caching or the jobs list
+                const jobResponse = await api.get(`/jobs/number/${jobNumber}`, {
+                  headers: {
+                    'Cache-Control': 'no-cache',
+                    'Pragma': 'no-cache',
+                    'If-None-Match': '' // Prevents 304 responses
+                  }
+                });
+                
+                // Extract job data safely handling both response formats
+                const targetJob = jobResponse.data?.data || jobResponse.data;
+                
+                if (targetJob && targetJob.id) {
+                  targetJobId = targetJob.id;
+                  console.log(`✅ Found job ID ${targetJobId} for job number ${jobNumber}`);
+                  console.log('  Job details:', {
+                    id: targetJob.id,
+                    jobNumber: targetJob.jobNumber,
+                    title: targetJob.title,
+                    clientId: targetJob.clientId
+                  });
+                } else {
+                  throw new Error(`Job #${jobNumber} found in API response but data is invalid`);
+                }
+              } catch (jobLookupError: any) {
+                console.error(`❌ Error looking up job #${jobNumber}:`, jobLookupError);
+                const errorMessage = jobLookupError.response?.data?.message || jobLookupError.message || 'Unknown error';
+                console.log('  API error details:', {
+                  status: jobLookupError.response?.status,
+                  statusText: jobLookupError.response?.statusText,
+                  message: errorMessage
+                });
+                setError(`Job #${jobNumber} not found: ${errorMessage}`);
+                toast.error(`Job #${jobNumber} not found`);
+              }
+            }
+          }
+          
+          // Load the job data if we found a valid jobId
+          if (targetJobId) {
+            await handleJobSelect(targetJobId);
           }
         }
       } catch (err: any) {
@@ -510,7 +571,7 @@ const InvoiceEditor: React.FC<{}> = () => {
       console.error('Error updating item:', err);
       toast.error('Error updating item');
     }
-  };// Fetch job address details
+  };  // Fetch job address details
   const fetchJobAddress = async (jobId: number) => {
     try {
       const jobResponse = await api.get(`/jobs/${jobId}`);
@@ -522,45 +583,27 @@ const InvoiceEditor: React.FC<{}> = () => {
 
       console.log('Fetched job details:', jobData);
 
-      // Priority 1: Use job-specific address fields
-      if (jobData.jobAddress || jobData.jobCity || jobData.jobState || jobData.jobZipCode) {
-        return {
-          jobAddress: jobData.jobAddress,
-          jobUnit: jobData.jobUnit,
-          jobCity: jobData.jobCity,
-          jobState: jobData.jobState,
-          jobZipCode: jobData.jobZipCode,
-          jobCountry: jobData.jobCountry,
-          clientId: jobData.clientId
-        };
-      }
-
-      // Priority 2: Use client's address as fallback
-      if (jobData.clientId) {
-        try {
-          const clientResponse = await api.get(`/clients/${jobData.clientId}`);
-          const clientData = clientResponse.data?.data || clientResponse.data;
-          
-          if (clientData) {
-            return {
-              jobAddress: clientData.address,
-              jobUnit: clientData.unit,
-              jobCity: clientData.city,
-              jobState: clientData.state,
-              jobZipCode: clientData.zipCode,
-              jobCountry: clientData.country,
-              clientId: clientData.id
-            };
-          }
-        } catch (err) {
-          console.error('Error fetching client details for job:', err);
-        }
-      }
-
-      return jobData;
-        } catch (err) {
-      console.error('Error fetching job address:', err);
-      throw err;
+      // Only use job-specific address fields - no client fallback
+      return {
+        jobAddress: jobData.jobAddress || '',
+        jobUnit: jobData.jobUnit || '',
+        jobCity: jobData.jobCity || '',
+        jobState: jobData.jobState || '',
+        jobZipCode: jobData.jobZipCode || '',
+        jobCountry: jobData.jobCountry || '',
+        clientId: jobData.clientId
+      };
+    } catch (error) {
+      console.error('Error fetching job address:', error);
+      return {
+        jobAddress: '',
+        jobUnit: '',
+        jobCity: '',
+        jobState: '',
+        jobZipCode: '',
+        jobCountry: '',
+        clientId: null
+      };
     }
   };
 

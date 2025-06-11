@@ -44,19 +44,23 @@ class InvoiceService {
             },
             orderBy: { issuedAt: 'desc' },
         });
-    }
-    /**
+    } /**
      * Get a single invoice by ID
      */
     async getInvoiceById(id, companyId) {
+        var _a;
         // Defensive: ensure id is a number and not undefined/null
         if (!id || typeof id !== 'number' || isNaN(id)) {
             console.error('[InvoiceService] getInvoiceById: Invalid id', id);
             throw new not_found_error_1.NotFoundError('Invoice not found (invalid id)');
         }
         console.log('[InvoiceService] getInvoiceById:', { id, companyId });
+        // Use strict matching for company ID to ensure correct invoice is retrieved
         const invoice = await prisma.invoice.findFirst({
-            where: { id, companyId },
+            where: {
+                id,
+                companyId
+            },
             include: {
                 client: true,
                 job: {
@@ -90,9 +94,28 @@ class InvoiceService {
                 template: true,
             },
         });
-        console.log('[InvoiceService] getInvoiceById result:', invoice);
+        console.log('[InvoiceService] getInvoiceById result:', invoice ?
+            {
+                id: invoice.id,
+                invoiceNumber: invoice.invoiceNumber,
+                clientId: invoice.clientId,
+                clientName: (_a = invoice.client) === null || _a === void 0 ? void 0 : _a.name,
+                companyId: invoice.companyId
+            } :
+            'Invoice not found');
         if (!invoice) {
             throw new not_found_error_1.NotFoundError('Invoice not found');
+        }
+        // Verify that the invoice belongs to the correct client
+        if (invoice.job && invoice.job.clientId !== invoice.clientId) {
+            console.error(`[InvoiceService] Client ID mismatch: Invoice client ID (${invoice.clientId}) doesn't match job client ID (${invoice.job.clientId})`);
+            // Auto-fix the client ID if there's a mismatch
+            await prisma.invoice.update({
+                where: { id: invoice.id },
+                data: { clientId: invoice.job.clientId }
+            });
+            // Reload the invoice with the correct client
+            return this.getInvoiceById(id, companyId);
         }
         return invoice;
     }
@@ -102,7 +125,8 @@ class InvoiceService {
     async createInvoiceFromJob(jobId, companyId) {
         // Get the job with its items
         const job = await prisma.job.findFirst({
-            where: { id: jobId, companyId }, include: {
+            where: { id: jobId, companyId },
+            include: {
                 client: true,
                 items: {
                     include: {
@@ -116,6 +140,10 @@ class InvoiceService {
         });
         if (!job) {
             throw new not_found_error_1.NotFoundError('Job not found');
+        }
+        // Verify client information
+        if (!job.clientId || !job.client) {
+            throw new Error('Job is missing client information');
         }
         // Check if job already has an invoice
         if (job.invoice) {
@@ -176,9 +204,9 @@ class InvoiceService {
         const processedData = Object.assign({}, data);
         // Handle relation fields properly for Prisma
         const updateData = {};
-        // Process regular fields
+        // Process regular fields (exclude relation fields and items)
         Object.keys(processedData).forEach(key => {
-            if (!['clientId', 'jobId', 'templateId'].includes(key)) {
+            if (!['clientId', 'jobId', 'templateId', 'items', 'billingAddressType'].includes(key)) {
                 updateData[key] = processedData[key];
             }
         });
@@ -226,10 +254,38 @@ class InvoiceService {
                 updateData.dueDate = new Date(updateData.dueDate).toISOString();
             }
         }
-        return prisma.invoice.update({
+        // Update the invoice first
+        const updatedInvoice = await prisma.invoice.update({
             where: { id },
             data: updateData,
         });
+        // Handle items separately if provided
+        if (processedData.items && Array.isArray(processedData.items)) {
+            // Delete existing items
+            await prisma.invoiceItem.deleteMany({
+                where: { invoiceId: id }
+            });
+            // Create new items
+            if (processedData.items.length > 0) {
+                const invoiceItems = processedData.items.map((item) => ({
+                    name: item.name,
+                    description: item.description || null,
+                    quantity: item.quantity,
+                    price: item.price,
+                    discount: item.discount || 0,
+                    tax: item.tax || 0,
+                    taxRateId: item.taxRateId || null,
+                    subtotal: item.subtotal,
+                    total: item.total,
+                    invoiceId: id,
+                    pricebookItemId: item.pricebookItemId || null
+                }));
+                await prisma.invoiceItem.createMany({
+                    data: invoiceItems
+                });
+            }
+        }
+        return updatedInvoice;
     }
     /**
      * Send invoice email

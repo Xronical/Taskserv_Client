@@ -1,6 +1,8 @@
 import React from 'react';
 import { Input } from './Input';
 import { Button } from './Button';
+import AddressAutocomplete from './AddressAutocomplete';
+import { AddressDetails } from '../utils/googlePlacesConfig';
 
 interface ClientFormProps {
   formData: {
@@ -28,9 +30,11 @@ interface ClientFormProps {
   onCancel: () => void;
   onClear: () => void;
   isEditing?: boolean;
+  onAddressSelect?: (addressDetails: AddressDetails) => void;
+  apiKey?: string;
 }
 
-const ClientForm: React.FC<ClientFormProps> = ({ formData, onChange, onCheckboxChange, onSubmit, onCancel, onClear, isEditing }) => {
+const ClientForm: React.FC<ClientFormProps> = ({ formData, onChange, onCheckboxChange, onSubmit, onCancel, onClear, isEditing, onAddressSelect, apiKey }) => {
   return (
     <form onSubmit={onSubmit} className="w-full">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -169,19 +173,30 @@ const ClientForm: React.FC<ClientFormProps> = ({ formData, onChange, onCheckboxC
               Allow Billing
             </label>
           </div>
-        </div>
-        <div>
+        </div>        <div>
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Address
             </label>
-            <Input
-              name="address"
-              value={formData.address}
-              onChange={onChange}
-              placeholder="Street address"
-              className="w-full"
-            />
+            {apiKey && onAddressSelect ? (
+              <AddressAutocomplete
+                name="address"
+                value={formData.address}
+                onChange={onChange}
+                onAddressSelect={onAddressSelect}
+                apiKey={apiKey}
+                placeholder="Start typing address..."
+                className="w-full"
+              />
+            ) : (
+              <Input
+                name="address"
+                value={formData.address}
+                onChange={onChange}
+                placeholder="Street address"
+                className="w-full"
+              />
+            )}
           </div>
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-700 mb-1">

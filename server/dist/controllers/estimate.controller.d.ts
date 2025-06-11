@@ -8,4 +8,6 @@ export declare class EstimateController {
     static delete(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
     static convertToJob(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
     static getAvailablePricebookItems(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
+    static generatePDF(req: Request, res: Response): Promise<void | Response<any, Record<string, any>>>;
+    static sendEmail(req: Request, res: Response): Promise<Response<any, Record<string, any>> | undefined>;
 }

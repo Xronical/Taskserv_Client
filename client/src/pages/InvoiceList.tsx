@@ -20,7 +20,21 @@ interface Invoice {
   job?: {
     id: number;
     title: string;
+    payments?: {
+      id: number;
+      amount: number;
+      status: string;
+      tip?: number;
+      createdAt: string;
+    }[];
   };
+  payments?: {
+    id: number;
+    amount: number;
+    status: string;
+    tip?: number;
+    createdAt: string;
+  }[];
 }
 
 // Status badges with appropriate colors
@@ -54,14 +68,17 @@ const InvoiceList: React.FC = () => {
   
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-  
-  const fetchInvoices = async () => {
+  const [itemsPerPage, setItemsPerPage] = useState(10);    const fetchInvoices = async () => {
     try {
       setLoading(true);
       setError(null);
       
-      const response = await api.get('/invoices');
+      // Explicitly request invoices with payments included
+      const response = await api.get('/invoices', {
+        params: {
+          includePayments: true
+        }
+      });
       console.log('API Response:', response);
       
       // Process response data accounting for different API response structures
@@ -75,13 +92,76 @@ const InvoiceList: React.FC = () => {
         } else if (response.data.invoices && Array.isArray(response.data.invoices)) {
           invoicesData = response.data.invoices;
         }
-      }
+      }      // Debug payments data
+      console.log('Invoices before processing:', invoicesData);
       
-      // Process and set invoice data
-      setInvoices(invoicesData);
+      // Process invoices to ensure consistent balance and status calculations
+      const processedInvoices = invoicesData.map(invoice => {
+        // Add logging to check if payments are available for this invoice
+        console.log(`Processing invoice #${invoice.invoiceNumber} (ID: ${invoice.id}):`, {
+          hasPayments: Boolean(invoice.payments),
+          paymentCount: invoice.payments?.length || 0,
+          jobId: invoice.job?.id,
+        });
+          // Calculate paid amount from direct invoice payments if available
+        let paidAmount = 0;
+        if (invoice.payments && invoice.payments.length > 0) {
+          paidAmount = invoice.payments.reduce((sum, payment) => {
+            if (payment.status === 'Completed') {
+              return sum + Number(payment.amount) + (Number(payment.tip) || 0);
+            }
+            return sum;
+          }, 0);
+        }
+        
+        // Also check for job payments for this invoice
+        if (invoice.job?.payments && invoice.job.payments.length > 0) {
+          console.log(`Found job payments for invoice #${invoice.invoiceNumber}:`, invoice.job.payments);
+          
+          const jobPayments = invoice.job.payments.reduce((sum, payment) => {
+            if (payment.status === 'Completed') {
+              return sum + Number(payment.amount) + (Number(payment.tip) || 0);
+            }
+            return sum;
+          }, 0);
+          
+          paidAmount += jobPayments;
+        }
+        
+        // Calculate correct balance due (total - paidAmount)
+        const total = Number(invoice.total) || 0;
+        const computedBalanceDue = Math.max(0, total - paidAmount);
+        
+        // Log the calculation results
+        console.log(`Invoice #${invoice.invoiceNumber} calculation:`, {
+          total,
+          paidAmount,
+          computedBalanceDue
+        });
+        
+        // Determine correct status based on computed balance
+        let computedStatus = invoice.status;
+        if (computedBalanceDue === 0 && invoice.status !== 'Cancelled') {
+          computedStatus = 'Paid';
+        } else if (computedBalanceDue > 0 && invoice.status === 'Paid') {
+          // If status is Paid but balance is not zero, fix the inconsistency
+          computedStatus = 'Pending';
+        }
+        
+        return {
+          ...invoice,
+          // Store calculated values but we'll always recalculate from payment data for display
+          balance: computedBalanceDue,
+          status: computedStatus,
+          paidAmount
+        };
+      });
+      
+      // Set invoices state with processed data
+      setInvoices(processedInvoices);
       
       // Apply any current filters to the new data
-      let filteredData = [...invoicesData];
+      let filteredData = [...processedInvoices];
       
       // Apply status filter
       if (statusFilter !== 'All') {
@@ -149,8 +229,45 @@ const InvoiceList: React.FC = () => {
   // Initial fetch on mount
   useEffect(() => {
     fetchInvoices();
-  }, []);
-
+  }, []);  // Helper function to calculate real status based on payments
+  const calculateRealStatus = (invoice: Invoice): string => {
+    // Always calculate balance directly from payment data for consistency
+    let paidAmount = 0;
+    
+    // Check direct invoice payments
+    if (invoice.payments && invoice.payments.length > 0) {
+      paidAmount = invoice.payments.reduce((sum, payment) => {
+        if (payment.status === 'Completed') {
+          return sum + Number(payment.amount) + (Number(payment.tip) || 0);
+        }
+        return sum;
+      }, 0);
+    }
+    
+    // Also check for job payments
+    if (invoice.job?.payments && invoice.job.payments.length > 0) {
+      const jobPayments = invoice.job.payments.reduce((sum, payment) => {
+        if (payment.status === 'Completed') {
+          return sum + Number(payment.amount) + (Number(payment.tip) || 0);
+        }
+        return sum;
+      }, 0);
+      
+      paidAmount += jobPayments;
+    }
+    
+    const total = Number(invoice.total) || 0;
+    const balanceDue = Math.max(0, total - paidAmount);
+    
+    // Determine real status based on calculated balance
+    if (balanceDue === 0 && invoice.status !== 'Cancelled') {
+      return 'Paid';
+    } else if (balanceDue > 0 && invoice.status === 'Paid') {
+      return 'Pending';
+    }
+    
+    return invoice.status;
+  };
   // Filter invoices based on search term and filters
   useEffect(() => {
     if (!Array.isArray(invoices)) {
@@ -160,9 +277,9 @@ const InvoiceList: React.FC = () => {
 
     let result = [...invoices];
     
-    // Apply status filter
+    // Apply status filter - using the computed status
     if (statusFilter !== 'All') {
-      result = result.filter(invoice => invoice.status === statusFilter);
+      result = result.filter(invoice => calculateRealStatus(invoice) === statusFilter);
     }
     
     // Apply date filter
@@ -190,7 +307,7 @@ const InvoiceList: React.FC = () => {
       result = result.filter(invoice => 
         invoice.invoiceNumber.toLowerCase().includes(term) ||
         invoice.client.name.toLowerCase().includes(term) ||
-        (invoice.job?.title.toLowerCase().includes(term) || false)
+        (invoice.job?.title?.toLowerCase().includes(term) || false)
       );
     }
     
@@ -314,27 +431,75 @@ const InvoiceList: React.FC = () => {
                   accessor: invoice => invoice.job?.title || '-'
                 },
                 { 
-                  header: 'Date',
+                  header: 'Created Date',
                   accessor: invoice => formatDate(invoice.issuedAt)
                 },
-                { 
-                  header: 'Due Date', 
+                {
+                  header: 'Due By', 
                   accessor: invoice => invoice.dueDate ? formatDate(invoice.dueDate) : '-'
                 },
                 { 
                   header: 'Total', 
                   accessor: invoice => formatCurrency(invoice.total)
-                },
-                { 
-                  header: 'Balance', 
-                  accessor: invoice => formatCurrency(invoice.balance)
-                },
-                { 
+                },                { 
+                  header: 'Due', 
+                  accessor: invoice => {
+                    // Always calculate the balance due directly from payment data
+                    // to ensure consistency with the invoice detail view
+                    let paidAmount = 0;
+                    
+                    // Check direct invoice payments
+                    if (invoice.payments && invoice.payments.length > 0) {
+                      paidAmount = invoice.payments.reduce((sum, payment) => {
+                        if (payment.status === 'Completed') {
+                          return sum + Number(payment.amount) + (Number(payment.tip) || 0);
+                        }
+                        return sum;
+                      }, 0);
+                    }
+                    
+                    // Also check for job payments
+                    if (invoice.job?.payments && invoice.job.payments.length > 0) {
+                      const jobPayments = invoice.job.payments.reduce((sum, payment) => {
+                        if (payment.status === 'Completed') {
+                          return sum + Number(payment.amount) + (Number(payment.tip) || 0);
+                        }
+                        return sum;
+                      }, 0);
+                      
+                      paidAmount += jobPayments;
+                    }
+                    
+                    const total = Number(invoice.total) || 0;
+                    const balanceDue = Math.max(0, total - paidAmount);
+                    
+                    return (
+                      <div className="text-right">
+                        {balanceDue <= 0 ? (
+                          <div>
+                            <span className="text-green-600 font-medium">{formatCurrency(0)} Paid</span>
+                            <div className="text-xs text-green-500 mt-1">Paid in Full</div>
+                          </div>
+                        ) : (
+                          <div>
+                            <span className="text-red-600 font-medium">{formatCurrency(balanceDue)}</span>
+                            <div className="text-xs text-red-500 mt-1">Outstanding</div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+                },                { 
                   header: 'Status', 
-                  accessor: invoice => getStatusBadge(invoice.status)
+                  accessor: invoice => {
+                    // Always use calculateRealStatus for consistent status determination
+                    const realStatus = calculateRealStatus(invoice);
+                    return getStatusBadge(realStatus);
+                  }
                 },
                 {
-                  header: 'Actions',                  accessor: invoice => (
+                  header: 'Actions',
+                  accessor: invoice => (
                     <div className="flex space-x-2">
                       <Button
                         size="sm"

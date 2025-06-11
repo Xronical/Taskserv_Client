@@ -10,8 +10,8 @@ export declare class InvoiceService {
         client: {
             name: string;
             id: number;
-            phone: string | null;
             email: string | null;
+            phone: string | null;
         };
         job: {
             id: number;
@@ -29,14 +29,14 @@ export declare class InvoiceService {
             id: number;
             description: string | null;
             total: number;
-            quantity: number;
-            pricebookItemId: number | null;
             subtotal: number;
             tax: number | null;
             taxRateId: number | null;
             invoiceId: number;
             price: number;
+            quantity: number;
             discount: number | null;
+            pricebookItemId: number | null;
             jobItemId: number | null;
         }[];
     } & {
@@ -47,188 +47,20 @@ export declare class InvoiceService {
         clientId: number;
         status: import(".prisma/client").$Enums.InvoiceStatus;
         total: number;
-        invoiceNumber: string | null;
-        subtotal: number;
-        tax: number;
         balance: number;
         method: import(".prisma/client").$Enums.PaymentMethod | null;
         issuedAt: Date;
         dueDate: Date | null;
-        sentAt: Date | null;
+        invoiceNumber: string | null;
         paidAt: Date | null;
+        sentAt: Date | null;
+        subtotal: number;
+        tax: number;
         templateId: number | null;
-    })[]>;
-    /**
+    })[]>; /**
      * Get a single invoice by ID
      */
-    getInvoiceById(id: number, companyId: number): Promise<{
-        client: {
-            name: string;
-            id: number;
-            address: string | null;
-            city: string | null;
-            state: string | null;
-            zipCode: string | null;
-            country: string | null;
-            phone: string | null;
-            email: string | null;
-            createdAt: Date;
-            updatedAt: Date;
-            companyId: number;
-            notes: string | null;
-            isDeleted: boolean;
-            unit: string | null;
-        };
-        job: ({
-            jobType: {
-                name: string;
-                id: number;
-                isActive: boolean;
-                companyId: number;
-                duration: number;
-                displayOrder: number;
-            } | null;
-            user: {
-                name: string;
-                id: number;
-                email: string;
-            } | null;
-        } & {
-            id: number;
-            createdAt: Date;
-            updatedAt: Date;
-            userId: number | null;
-            companyId: number;
-            title: string;
-            endTime: Date | null;
-            isDeleted: boolean;
-            clientId: number;
-            description: string | null;
-            status: import(".prisma/client").$Enums.JobStatus;
-            total: number | null;
-            subtotal: number | null;
-            tax: number | null;
-            balance: number | null;
-            scheduledAt: Date | null;
-            jobTypeId: number | null;
-            estimateId: number | null;
-            leadId: number | null;
-            jobAddress: string | null;
-            jobCity: string | null;
-            jobContactEmail: string | null;
-            jobContactName: string | null;
-            jobContactPhone: string | null;
-            jobCountry: string | null;
-            jobState: string | null;
-            jobUnit: string | null;
-            jobZipCode: string | null;
-            source: string | null;
-            tags: string[];
-            taxRateId: number | null;
-        }) | null;
-        payments: ({
-            collectedBy: {
-                name: string;
-                id: number;
-            } | null;
-        } & {
-            id: number;
-            createdAt: Date;
-            updatedAt: Date;
-            companyId: number;
-            jobId: number | null;
-            isDeleted: boolean;
-            amount: number;
-            clientId: number;
-            description: string | null;
-            status: import(".prisma/client").$Enums.PaymentStatus;
-            paymentDate: Date;
-            paymentMethod: import(".prisma/client").$Enums.PaymentMethod;
-            transactionId: string | null;
-            invoiceId: number | null;
-            collectedById: number | null;
-            tip: number | null;
-            emailReceipt: boolean;
-            receiptSent: boolean;
-        })[];
-        items: ({
-            pricebookItem: {
-                name: string;
-                id: number;
-                isActive: boolean;
-                createdAt: Date;
-                updatedAt: Date;
-                companyId: number;
-                description: string | null;
-                type: string;
-                price: number;
-                brand: string | null;
-                category: string | null;
-                cost: number;
-                isBookable: boolean;
-                isInventoried: boolean;
-                isTaxable: boolean;
-                modelNumber: string | null;
-            } | null;
-            taxRate: {
-                name: string;
-                id: number;
-                isActive: boolean;
-                createdAt: Date;
-                updatedAt: Date;
-                companyId: number;
-                description: string | null;
-                isDefault: boolean;
-                rate: number;
-                isGrouped: boolean;
-                agencyInfo: string | null;
-            } | null;
-        } & {
-            name: string;
-            id: number;
-            description: string | null;
-            total: number;
-            quantity: number;
-            pricebookItemId: number | null;
-            subtotal: number;
-            tax: number | null;
-            taxRateId: number | null;
-            invoiceId: number;
-            price: number;
-            discount: number | null;
-            jobItemId: number | null;
-        })[];
-        template: {
-            name: string;
-            id: number;
-            createdAt: Date;
-            updatedAt: Date;
-            companyId: number;
-            termsAndConditions: string | null;
-            isDefault: boolean;
-            content: import(".prisma/client/runtime/library").JsonValue;
-            headerConfig: import(".prisma/client/runtime/library").JsonValue | null;
-            footerConfig: import(".prisma/client/runtime/library").JsonValue | null;
-        } | null;
-    } & {
-        id: number;
-        companyId: number;
-        jobId: number | null;
-        notes: string | null;
-        clientId: number;
-        status: import(".prisma/client").$Enums.InvoiceStatus;
-        total: number;
-        invoiceNumber: string | null;
-        subtotal: number;
-        tax: number;
-        balance: number;
-        method: import(".prisma/client").$Enums.PaymentMethod | null;
-        issuedAt: Date;
-        dueDate: Date | null;
-        sentAt: Date | null;
-        paidAt: Date | null;
-        templateId: number | null;
-    }>;
+    getInvoiceById(id: number, companyId: number): Promise<any>;
     /**
      * Create a new invoice from job data
      */
@@ -240,15 +72,15 @@ export declare class InvoiceService {
         clientId: number;
         status: import(".prisma/client").$Enums.InvoiceStatus;
         total: number;
-        invoiceNumber: string | null;
-        subtotal: number;
-        tax: number;
         balance: number;
         method: import(".prisma/client").$Enums.PaymentMethod | null;
         issuedAt: Date;
         dueDate: Date | null;
-        sentAt: Date | null;
+        invoiceNumber: string | null;
         paidAt: Date | null;
+        sentAt: Date | null;
+        subtotal: number;
+        tax: number;
         templateId: number | null;
     }>; /**
      * Update an invoice
@@ -261,15 +93,15 @@ export declare class InvoiceService {
         clientId: number;
         status: import(".prisma/client").$Enums.InvoiceStatus;
         total: number;
-        invoiceNumber: string | null;
-        subtotal: number;
-        tax: number;
         balance: number;
         method: import(".prisma/client").$Enums.PaymentMethod | null;
         issuedAt: Date;
         dueDate: Date | null;
-        sentAt: Date | null;
+        invoiceNumber: string | null;
         paidAt: Date | null;
+        sentAt: Date | null;
+        subtotal: number;
+        tax: number;
         templateId: number | null;
     }>;
     /**
@@ -303,15 +135,15 @@ export declare class InvoiceService {
         clientId: number;
         status: import(".prisma/client").$Enums.InvoiceStatus;
         total: number;
-        invoiceNumber: string | null;
-        subtotal: number;
-        tax: number;
         balance: number;
         method: import(".prisma/client").$Enums.PaymentMethod | null;
         issuedAt: Date;
         dueDate: Date | null;
-        sentAt: Date | null;
+        invoiceNumber: string | null;
         paidAt: Date | null;
+        sentAt: Date | null;
+        subtotal: number;
+        tax: number;
         templateId: number | null;
     }>;
     /**
@@ -325,15 +157,15 @@ export declare class InvoiceService {
         clientId: number;
         status: import(".prisma/client").$Enums.InvoiceStatus;
         total: number;
-        invoiceNumber: string | null;
-        subtotal: number;
-        tax: number;
         balance: number;
         method: import(".prisma/client").$Enums.PaymentMethod | null;
         issuedAt: Date;
         dueDate: Date | null;
-        sentAt: Date | null;
+        invoiceNumber: string | null;
         paidAt: Date | null;
+        sentAt: Date | null;
+        subtotal: number;
+        tax: number;
         templateId: number | null;
     }>;
     /**
@@ -347,15 +179,15 @@ export declare class InvoiceService {
         clientId: number;
         status: import(".prisma/client").$Enums.InvoiceStatus;
         total: number;
-        invoiceNumber: string | null;
-        subtotal: number;
-        tax: number;
         balance: number;
         method: import(".prisma/client").$Enums.PaymentMethod | null;
         issuedAt: Date;
         dueDate: Date | null;
-        sentAt: Date | null;
+        invoiceNumber: string | null;
         paidAt: Date | null;
+        sentAt: Date | null;
+        subtotal: number;
+        tax: number;
         templateId: number | null;
     }>;
     /**

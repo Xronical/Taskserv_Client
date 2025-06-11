@@ -4,7 +4,9 @@ import { Layout } from '../components/Layout';
 import JobTypesManager from '../components/JobTypesManager';
 import JobSourcesManager from '../components/JobSourcesManager';
 import CompanyProfile from '../components/CompanyProfile';
+import NumberingSettings from '../components/NumberingSettings';
 import FieldValidationManager from '../components/FieldValidationManager';
+import Users from './Users';
 import {  CogIcon,
   CurrencyDollarIcon,
   UserGroupIcon,
@@ -16,6 +18,7 @@ import {  CogIcon,
   ClipboardCheckIcon,
   ChevronRightIcon,
   ExternalLinkIcon,
+  HashtagIcon,
 } from '@heroicons/react/outline';
 
 const SettingsCard: React.FC<{
@@ -44,13 +47,18 @@ const SettingsCard: React.FC<{
 
 const SettingsHome = () => {
   const { path } = useRouteMatch();
-  
-  const settingsOptions = [
+    const settingsOptions = [
     {
       title: 'Company Profile',
       description: 'Update your company information and branding',
       icon: <OfficeBuildingIcon />,
       link: `${path}/company`
+    },
+    {
+      title: 'Numbering',
+      description: 'Configure job numbering format',
+      icon: <HashtagIcon />,
+      link: `${path}/numbering`
     },
     {
       title: 'Field Validation',
@@ -169,18 +177,31 @@ const Settings = () => {
               <JobSourcesManager />
             </div>
           </div>
-        </Route>
-        <Route path={`${path}/company`}>
+        </Route>        <Route path={`${path}/company`}>
           <div className="px-4 sm:px-6 lg:px-8">
             <PageHeader title="Company Profile" isSubPage />
           </div>
           <CompanyProfile />
+        </Route>
+        <Route path={`${path}/numbering`}>
+          <div className="px-4 sm:px-6 lg:px-8">
+            <PageHeader title="Numbering" isSubPage />
+          </div>
+          <NumberingSettings />
         </Route>
         <Route path={`${path}/field-validation`}>
           <div className="px-4 sm:px-6 lg:px-8">
             <PageHeader title="Field Validation" isSubPage />
           </div>
           <FieldValidationManager />
+        </Route>
+        <Route path={`${path}/users`}>
+          <div className="px-4 sm:px-6 lg:px-8">
+            <PageHeader title="Users & Teams" isSubPage />
+            <div className="mt-6">
+              <Users />
+            </div>
+          </div>
         </Route>
       </Switch>
     </div>

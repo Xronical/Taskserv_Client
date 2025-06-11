@@ -3,8 +3,11 @@ import { pricebookAPI } from '../utils/apiConfig';
 import { formatCurrency } from '../utils/formatters';
 import { 
   SearchIcon, XIcon, CheckIcon, FilterIcon, 
-  TagIcon, CubeIcon, BadgeCheckIcon
+  TagIcon, CubeIcon, BadgeCheckIcon, ViewGridIcon,
+  SortAscendingIcon, SortDescendingIcon, StarIcon,
+  SparklesIcon, AdjustmentsIcon, RefreshIcon
 } from '@heroicons/react/outline';
+import { StarIcon as StarIconSolid } from '@heroicons/react/solid';
 
 interface PricebookItem {
   id: number;
@@ -48,8 +51,7 @@ const PricebookSelector: React.FC<PricebookSelectorProps> = ({
   filterByType,
   showTaxableOnly = false,
   defaultTaxRate
-}) => {
-  const [items, setItems] = useState<PricebookItem[]>([]);
+}) => {  const [items, setItems] = useState<PricebookItem[]>([]);
   const [filteredItems, setFilteredItems] = useState<PricebookItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -58,6 +60,12 @@ const PricebookSelector: React.FC<PricebookSelectorProps> = ({
   const [categories, setCategories] = useState<string[]>([]);
   const [types, setTypes] = useState<string[]>([]);
   const [selectedItems, setSelectedItems] = useState<PricebookItem[]>([]);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [sortBy, setSortBy] = useState<'name' | 'price' | 'type'>('name');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [favorites, setFavorites] = useState<number[]>([]);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
   const modalRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const dataLoadedRef = useRef(false);
@@ -199,8 +207,7 @@ const PricebookSelector: React.FC<PricebookSelectorProps> = ({
       return () => {
       isMounted = false;
     };
-  }, [isOpen, items.length, excludeIds, filterByType, showTaxableOnly, preSelectedIds, categories.length, types.length]);
-  // Filter items based on search and filters
+  }, [isOpen, items.length, excludeIds, filterByType, showTaxableOnly, preSelectedIds, categories.length, types.length]);  // Filter items based on search and filters
   useEffect(() => {
     if (!items.length) return;
 
@@ -229,12 +236,44 @@ const PricebookSelector: React.FC<PricebookSelectorProps> = ({
       if (categoryFilter !== 'All') {
         result = result.filter(item => item.category === categoryFilter);
       }
+
+      // Apply price range filter
+      if (priceRange[0] > 0 || priceRange[1] < 10000) {
+        result = result.filter(item => item.price >= priceRange[0] && item.price <= priceRange[1]);
+      }
+      
+      // Apply sorting
+      result.sort((a, b) => {
+        let aVal: any, bVal: any;
+        
+        switch (sortBy) {
+          case 'name':
+            aVal = a.name.toLowerCase();
+            bVal = b.name.toLowerCase();
+            break;
+          case 'price':
+            aVal = a.price;
+            bVal = b.price;
+            break;
+          case 'type':
+            aVal = a.type.toLowerCase();
+            bVal = b.type.toLowerCase();
+            break;
+          default:
+            aVal = a.name.toLowerCase();
+            bVal = b.name.toLowerCase();
+        }
+        
+        if (aVal < bVal) return sortOrder === 'asc' ? -1 : 1;
+        if (aVal > bVal) return sortOrder === 'asc' ? 1 : -1;
+        return 0;
+      });
       
       setFilteredItems(result);
     }, 150); // 150ms debounce
     
     return () => clearTimeout(debounceTimeout);
-  }, [items, searchTerm, typeFilter, categoryFilter]);
+  }, [items, searchTerm, typeFilter, categoryFilter, priceRange, sortBy, sortOrder]);
 
   // Handle item selection - single mode
   const handleSelect = (item: PricebookItem) => {
@@ -260,151 +299,333 @@ const PricebookSelector: React.FC<PricebookSelectorProps> = ({
     }
     onClose();
   };
-  
-  // Check if an item is selected
+    // Check if an item is selected
   const isItemSelected = (item: PricebookItem) => {
     return selectedItems.some(selectedItem => selectedItem.id === item.id);
   };
 
-  if (!isOpen) return null;
+  // Toggle favorite
+  const toggleFavorite = (itemId: number, event: React.MouseEvent) => {
+    event.stopPropagation();
+    setFavorites(prev => 
+      prev.includes(itemId) 
+        ? prev.filter(id => id !== itemId)
+        : [...prev, itemId]
+    );
+  };
 
+  // Handle sorting
+  const handleSort = (field: 'name' | 'price' | 'type') => {
+    if (sortBy === field) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(field);
+      setSortOrder('asc');
+    }
+  };
+
+  // Clear all filters
+  const clearAllFilters = () => {
+    if (!filterByType) setTypeFilter('All');
+    setCategoryFilter('All');
+    setSearchTerm('');
+    setPriceRange([0, 10000]);
+  };
+
+  if (!isOpen) return null;
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div 
         ref={modalRef}
-        className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col"
+        className="bg-white rounded-2xl shadow-2xl max-w-6xl w-full max-h-[95vh] flex flex-col"
       >
-        {/* Header */}
-        <div className="px-6 py-4 border-b flex justify-between items-center bg-gray-50">
-          <h2 className="text-xl font-bold text-gray-800 flex items-center">
-            <TagIcon className="w-6 h-6 mr-2 text-blue-600" />
-            {title}
-          </h2>
-          <button 
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-full p-1"
-            aria-label="Close modal"
-          >
-            <XIcon className="w-6 h-6" />
-          </button>
-        </div>
-        
-        {/* Search and Filters */}
-        <div className="px-6 py-4 border-b">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-grow relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <SearchIcon className="h-5 w-5 text-gray-400" />
-              </div>
-              <input
-                ref={searchInputRef}
-                type="text"
-                placeholder="Search by name, description, model, brand, etc..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-              />
-            </div>
-            
+        {/* Enhanced Header with gradient */}
+        <div className="px-6 py-6 border-b bg-gradient-to-r from-blue-50 to-indigo-50 rounded-t-2xl">
+          <div className="flex justify-between items-center">
             <div className="flex items-center space-x-3">
-              <div className="flex items-center mr-1">
-                <FilterIcon className="h-5 w-5 text-gray-400 mr-2" />
-                <span className="text-sm text-gray-500 hidden sm:inline">Filter:</span>
+              <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl text-white">
+                <TagIcon className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-gray-800">{title}</h2>
+                <p className="text-sm text-gray-600 mt-1">
+                  {isLoading ? 'Loading items...' : `${filteredItems.length} of ${items.length} items`}
+                </p>
+              </div>
+            </div>
+            <button 
+              onClick={onClose}
+              className="text-gray-400 hover:text-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-full p-2 hover:bg-white/50"
+              aria-label="Close modal"
+            >
+              <XIcon className="w-6 h-6" />
+            </button>
+          </div>
+        </div>
+          {/* Enhanced Search and Filters */}
+        <div className="px-6 py-5 border-b bg-gray-50/50">
+          {/* Main search bar */}
+          <div className="flex flex-col space-y-4">
+            <div className="flex flex-col lg:flex-row gap-4">
+              <div className="flex-grow relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <SearchIcon className="h-5 w-5 text-gray-400" />
+                </div>
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  placeholder="Search by name, description, model, brand, etc..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="block w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm transition-all"
+                />
               </div>
               
-              <select
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                disabled={!!filterByType}
-                className={`form-select rounded-md border-gray-300 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 ${filterByType ? 'bg-gray-100' : ''}`}
-              >
-                <option value="All">All Types</option>
-                {types.map(type => (
-                  <option key={type} value={type}>{type}</option>
-                ))}
-              </select>
-              
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="form-select rounded-md border-gray-300 py-2 text-sm focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="All">All Categories</option>
-                {categories.map(category => (
-                  <option key={category} value={category}>{category}</option>
-                ))}
-              </select>
-              
-              {(typeFilter !== 'All' && !filterByType || categoryFilter !== 'All' || searchTerm) && (
+              {/* View Toggle & Advanced Filters Button */}
+              <div className="flex items-center space-x-3">
+                <div className="flex bg-gray-200 rounded-lg p-1">
+                  <button
+                    onClick={() => setViewMode('grid')}
+                    className={`p-2 rounded-md transition-all ${
+                      viewMode === 'grid' 
+                        ? 'bg-white text-blue-600 shadow-sm' 
+                        : 'text-gray-500 hover:text-gray-700'
+                    }`}
+                  >
+                    <ViewGridIcon className="h-5 w-5" />
+                  </button>
+                  <button
+                    onClick={() => setViewMode('list')}
+                    className={`p-2 rounded-md transition-all ${
+                      viewMode === 'list' 
+                        ? 'bg-white text-blue-600 shadow-sm' 
+                        : 'text-gray-500 hover:text-gray-700'
+                    }`}
+                  >
+                    <TagIcon className="h-5 w-5" />
+                  </button>
+                </div>
+                
                 <button
-                  onClick={() => {
-                    if (!filterByType) setTypeFilter('All');
-                    setCategoryFilter('All');
-                    setSearchTerm('');
-                  }}
-                  className="text-sm text-blue-600 hover:text-blue-800 flex items-center py-2 px-3 rounded-md hover:bg-blue-50 transition-colors"
+                  onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                  className={`px-4 py-2 rounded-lg flex items-center space-x-2 transition-all ${
+                    showAdvancedFilters 
+                      ? 'bg-blue-100 text-blue-700 border border-blue-200' 
+                      : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'
+                  }`}
                 >
-                  <XIcon className="h-4 w-4 mr-1" />
-                  Clear
+                  <AdjustmentsIcon className="h-5 w-5" />
+                  <span className="hidden sm:inline">Filters</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Filters Row */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center space-x-3">
+                <span className="text-sm font-medium text-gray-700">Quick filters:</span>
+                
+                <select
+                  value={typeFilter}
+                  onChange={(e) => setTypeFilter(e.target.value)}
+                  disabled={!!filterByType}
+                  className={`form-select rounded-lg border-gray-300 py-2 px-3 text-sm focus:ring-blue-500 focus:border-blue-500 ${filterByType ? 'bg-gray-100' : ''}`}
+                >
+                  <option value="All">All Types</option>
+                  {types.map(type => (
+                    <option key={type} value={type}>{type}</option>
+                  ))}
+                </select>
+                
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="form-select rounded-lg border-gray-300 py-2 px-3 text-sm focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="All">All Categories</option>
+                  {categories.map(category => (
+                    <option key={category} value={category}>{category}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Sort Controls */}
+              <div className="flex items-center space-x-2 ml-auto">
+                <span className="text-sm text-gray-500">Sort by:</span>
+                <div className="flex space-x-1">
+                  {(['name', 'price', 'type'] as const).map((field) => (
+                    <button
+                      key={field}
+                      onClick={() => handleSort(field)}
+                      className={`px-3 py-1 rounded-md text-sm flex items-center space-x-1 transition-all ${
+                        sortBy === field 
+                          ? 'bg-blue-100 text-blue-700' 
+                          : 'text-gray-600 hover:bg-gray-100'
+                      }`}
+                    >
+                      <span className="capitalize">{field}</span>
+                      {sortBy === field && (
+                        sortOrder === 'asc' 
+                          ? <SortAscendingIcon className="h-4 w-4" />
+                          : <SortDescendingIcon className="h-4 w-4" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Clear Filters */}
+              {(typeFilter !== 'All' && !filterByType || categoryFilter !== 'All' || searchTerm || priceRange[0] > 0 || priceRange[1] < 10000) && (
+                <button
+                  onClick={clearAllFilters}
+                  className="text-sm text-blue-600 hover:text-blue-800 flex items-center py-2 px-3 rounded-lg hover:bg-blue-50 transition-colors"
+                >
+                  <RefreshIcon className="h-4 w-4 mr-1" />
+                  Clear all
                 </button>
               )}
             </div>
+
+            {/* Advanced Filters Panel */}
+            {showAdvancedFilters && (
+              <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-4">
+                <h3 className="text-sm font-semibold text-gray-700 flex items-center">
+                  <AdjustmentsIcon className="h-4 w-4 mr-2" />
+                  Advanced Filters
+                </h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Price Range */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Price Range</label>
+                    <div className="flex items-center space-x-3">
+                      <input
+                        type="number"
+                        placeholder="Min"
+                        value={priceRange[0]}
+                        onChange={(e) => setPriceRange([Number(e.target.value) || 0, priceRange[1]])}
+                        className="w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500"
+                      />
+                      <span className="text-gray-500">to</span>
+                      <input
+                        type="number"
+                        placeholder="Max"
+                        value={priceRange[1]}
+                        onChange={(e) => setPriceRange([priceRange[0], Number(e.target.value) || 10000])}
+                        className="w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+                  
+                  {/* Quick Property Filters */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Properties</label>
+                    <div className="flex flex-wrap gap-2">
+                      <button className="px-3 py-1 text-xs rounded-full border border-gray-300 hover:bg-gray-50 transition-colors">
+                        <CubeIcon className="h-3 w-3 inline mr-1" />
+                        Inventoried
+                      </button>
+                      <button className="px-3 py-1 text-xs rounded-full border border-gray-300 hover:bg-gray-50 transition-colors">
+                        <BadgeCheckIcon className="h-3 w-3 inline mr-1" />
+                        Bookable
+                      </button>
+                      <button className="px-3 py-1 text-xs rounded-full border border-gray-300 hover:bg-gray-50 transition-colors">
+                        <SparklesIcon className="h-3 w-3 inline mr-1" />
+                        Taxable
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
-        
-        {/* Selected Items Summary (only for multi-select) */}
+          {/* Enhanced Selected Items Summary */}
         {allowMultiSelect && selectedItems.length > 0 && (
-          <div className="px-6 py-2 bg-blue-50 border-b flex justify-between items-center">
-            <span className="text-sm text-blue-700">
-              <span className="font-semibold">{selectedItems.length}</span> item{selectedItems.length !== 1 ? 's' : ''} selected
-            </span>
+          <div className="px-6 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 border-b flex justify-between items-center">
+            <div className="flex items-center space-x-3">
+              <div className="flex items-center justify-center w-8 h-8 bg-blue-100 rounded-full">
+                <CheckIcon className="w-5 h-5 text-blue-600" />
+              </div>
+              <div>
+                <span className="text-sm font-semibold text-blue-800">
+                  {selectedItems.length} item{selectedItems.length !== 1 ? 's' : ''} selected
+                </span>
+                <span className="text-xs text-blue-600 ml-2">
+                  Total: {formatCurrency(selectedItems.reduce((sum, item) => sum + item.price, 0))}
+                </span>
+              </div>
+            </div>
             <button
               onClick={() => setSelectedItems([])}
-              className="text-xs text-blue-600 hover:text-blue-800 flex items-center"
+              className="text-xs text-blue-600 hover:text-blue-800 flex items-center px-3 py-1 rounded-lg hover:bg-blue-100 transition-colors"
             >
+              <XIcon className="h-4 w-4 mr-1" />
               Clear selection
             </button>
           </div>
         )}
-        
-        {/* Items List */}
-        <div className="flex-1 overflow-auto p-4">
+          {/* Enhanced Items List */}
+        <div className="flex-1 overflow-auto p-6">
           {isLoading ? (
-            <div className="animate-pulse space-y-4">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="h-16 bg-gray-100 rounded-lg"></div>
+            <div className="space-y-4">
+              {[...Array(6)].map((_, i) => (
+                <div key={i} className={`animate-pulse ${viewMode === 'grid' ? 'h-32' : 'h-20'} bg-gray-100 rounded-xl`}></div>
               ))}
             </div>
           ) : filteredItems.length > 0 ? (
-            <div className="grid grid-cols-1 gap-3">
+            <div className={viewMode === 'grid' 
+              ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+              : "space-y-3"
+            }>
               {filteredItems.map(item => (
                 <div
                   key={item.id}
                   onClick={() => handleSelect(item)}
-                  className={`border rounded-lg p-4 hover:bg-gray-50 cursor-pointer transition duration-150 ease-in-out ${
-                    isItemSelected(item) ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
-                  }`}
+                  className={`border rounded-xl p-4 cursor-pointer transition-all duration-200 group relative ${
+                    isItemSelected(item) 
+                      ? 'border-blue-500 bg-gradient-to-br from-blue-50 to-indigo-50 shadow-lg scale-[1.02]' 
+                      : 'border-gray-200 hover:border-gray-300 hover:shadow-md hover:-translate-y-1'
+                  } ${viewMode === 'grid' ? 'min-h-[140px]' : ''}`}
                 >
-                  <div className="flex justify-between items-start">
+                  {/* Favorite Button */}
+                  <button
+                    onClick={(e) => toggleFavorite(item.id, e)}
+                    className="absolute top-3 right-3 p-1 rounded-full hover:bg-white/80 transition-colors z-10"
+                  >
+                    {favorites.includes(item.id) ? (
+                      <StarIconSolid className="h-5 w-5 text-yellow-400" />
+                    ) : (
+                      <StarIcon className="h-5 w-5 text-gray-300 group-hover:text-gray-400" />
+                    )}
+                  </button>
+
+                  <div className={`flex ${viewMode === 'grid' ? 'flex-col' : 'items-center'} ${viewMode === 'grid' ? 'h-full' : ''}`}>
                     <div className="flex-1">
-                      <div className="flex items-center">
+                      <div className="flex items-center mb-2">
                         {allowMultiSelect && (
-                          <div className={`inline-flex h-5 w-5 items-center justify-center rounded ${
-                            isItemSelected(item) ? 'bg-blue-600' : 'border border-gray-300'
-                          } mr-3`}>
+                          <div className={`inline-flex h-5 w-5 items-center justify-center rounded mr-3 transition-all ${
+                            isItemSelected(item) 
+                              ? 'bg-blue-600 scale-110' 
+                              : 'border-2 border-gray-300 group-hover:border-blue-400'
+                          }`}>
                             {isItemSelected(item) && (
-                              <CheckIcon className="h-4 w-4 text-white" />
+                              <CheckIcon className="h-3 w-3 text-white" />
                             )}
                           </div>
                         )}
-                        <h3 className="font-medium text-gray-900">{item.name}</h3>
+                        <h3 className={`font-semibold text-gray-900 ${viewMode === 'grid' ? 'text-base' : 'text-sm'} pr-8`}>
+                          {item.name}
+                        </h3>
                       </div>
                       
                       {item.description && (
-                        <p className="text-sm text-gray-500 mt-1 line-clamp-2">{item.description}</p>
+                        <p className={`text-gray-600 mb-3 ${viewMode === 'grid' ? 'text-sm line-clamp-2' : 'text-xs line-clamp-1'}`}>
+                          {item.description}
+                        </p>
                       )}
                       
-                      <div className="flex flex-wrap gap-2 mt-2">
+                      <div className={`flex flex-wrap gap-2 ${viewMode === 'grid' ? 'mb-3' : 'mb-2'}`}>
                         {item.type && (
                           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                             {item.type}
@@ -420,7 +641,7 @@ const PricebookSelector: React.FC<PricebookSelectorProps> = ({
                         {item.isInventoried && (
                           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
                             <CubeIcon className="h-3 w-3 mr-1" />
-                            Inventoried
+                            Stocked
                           </span>
                         )}
                         
@@ -433,57 +654,93 @@ const PricebookSelector: React.FC<PricebookSelectorProps> = ({
                       </div>
                       
                       {item.modelNumber && (
-                        <div className="mt-2 text-xs text-gray-500">
+                        <div className={`text-gray-500 ${viewMode === 'grid' ? 'text-xs' : 'text-xs'} ${viewMode === 'grid' ? 'mt-auto' : ''}`}>
                           Model: {item.modelNumber}
-                          {item.brand && ` • Brand: ${item.brand}`}
+                          {item.brand && ` • ${item.brand}`}
                         </div>
                       )}
                     </div>
                     
-                    <div className="text-right ml-4">
-                      <div className="font-bold text-gray-900">{formatCurrency(item.price)}</div>
-                      <div className="text-xs text-gray-500">Cost: {formatCurrency(item.cost)}</div>
+                    <div className={`${viewMode === 'grid' ? 'mt-auto pt-3 text-right' : 'text-right ml-4'}`}>
+                      <div className={`font-bold text-gray-900 ${viewMode === 'grid' ? 'text-lg' : 'text-base'}`}>
+                        {formatCurrency(item.price)}
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        Cost: {formatCurrency(item.cost)}
+                      </div>
+                      {item.price > item.cost && (
+                        <div className="text-xs text-green-600 font-medium">
+                          +{Math.round(((item.price - item.cost) / item.cost) * 100)}% margin
+                        </div>
+                      )}
                     </div>
                   </div>
+
+                  {/* Selection Overlay */}
+                  {isItemSelected(item) && (
+                    <div className="absolute inset-0 bg-blue-500/10 rounded-xl pointer-events-none"></div>
+                  )}
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-12">
-              <div className="rounded-full bg-gray-100 p-4 mb-4 mx-auto w-16 h-16 flex items-center justify-center">
-                <TagIcon className="h-8 w-8 text-gray-400" />
+            <div className="text-center py-16">
+              <div className="rounded-full bg-gradient-to-br from-gray-100 to-gray-200 p-6 mb-6 mx-auto w-20 h-20 flex items-center justify-center">
+                <TagIcon className="h-10 w-10 text-gray-400" />
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-1">No items found</h3>
-              <p className="text-sm text-gray-500 max-w-md mx-auto">
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">No items found</h3>
+              <p className="text-gray-500 max-w-md mx-auto mb-6">
                 No items match your current search criteria. Try adjusting your filters or search terms.
               </p>
+              {(searchTerm || typeFilter !== 'All' || categoryFilter !== 'All') && (
+                <button
+                  onClick={clearAllFilters}
+                  className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  <RefreshIcon className="h-4 w-4 mr-2" />
+                  Clear all filters
+                </button>
+              )}
             </div>
           )}
         </div>
-        
-        {/* Footer */}
-        <div className="px-6 py-4 border-t bg-gray-50 flex justify-end space-x-3">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-md transition-colors"
-          >
-            Cancel
-          </button>
+          {/* Enhanced Footer */}
+        <div className="px-6 py-4 border-t bg-gradient-to-r from-gray-50 to-gray-100 rounded-b-2xl flex justify-between items-center">
+          <div className="flex items-center space-x-4">
+            <span className="text-sm text-gray-600">
+              Showing {filteredItems.length} of {items.length} items
+            </span>
+            {favorites.length > 0 && (
+              <span className="text-sm text-yellow-600 flex items-center">
+                <StarIconSolid className="h-4 w-4 mr-1" />
+                {favorites.length} favorited
+              </span>
+            )}
+          </div>
           
-          {allowMultiSelect && (
+          <div className="flex space-x-3">
             <button
-              onClick={handleMultiSelectDone}
-              disabled={selectedItems.length === 0}
-              className={`px-4 py-2 rounded-md transition-colors flex items-center ${
-                selectedItems.length > 0 
-                  ? 'bg-blue-600 text-white hover:bg-blue-700' 
-                  : 'bg-blue-300 text-white cursor-not-allowed'
-              }`}
+              onClick={onClose}
+              className="px-6 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-xl transition-colors font-medium"
             >
-              <CheckIcon className="w-5 h-5 mr-1" />
-              Select {selectedItems.length > 0 ? `(${selectedItems.length})` : ''}
+              Cancel
             </button>
-          )}
+            
+            {allowMultiSelect && (
+              <button
+                onClick={handleMultiSelectDone}
+                disabled={selectedItems.length === 0}
+                className={`px-6 py-2 rounded-xl transition-all flex items-center font-medium ${
+                  selectedItems.length > 0 
+                    ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-lg' 
+                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                }`}
+              >
+                <CheckIcon className="w-5 h-5 mr-2" />
+                Select {selectedItems.length > 0 ? `(${selectedItems.length})` : ''}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

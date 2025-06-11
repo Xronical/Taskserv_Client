@@ -1,5 +1,6 @@
 export interface Client {
   id: number;
+  clientNumber: number; // Company-specific client number
   name: string;
   firstName?: string;
   lastName?: string;
@@ -21,6 +22,8 @@ export interface Client {
 
 export interface Job {
   id: number;
+  jobNumber: number; // Company-specific job number
+  jobIdentifier?: string; // Alphanumeric job identifier
   title: string;
   description?: string;
   status: string;

@@ -6,15 +6,32 @@ import mainRouter from './routes/index';
 import fs from 'fs';
 import fieldValidationRoutes from './routes/fieldValidation.routes';
 
-dotenv.config();
+// Load environment variables from .env file
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
+
+// Debug: Log environment variable loading
+console.log('Environment loading debug:');
+console.log('- Current working directory:', process.cwd());
+console.log('- __dirname:', __dirname);
+console.log('- .env path:', path.join(__dirname, '..', '.env'));
+console.log('- JWT_SECRET loaded:', process.env.JWT_SECRET ? 'YES' : 'NO');
+console.log('- JWT_SECRET value:', process.env.JWT_SECRET || 'MISSING');
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5000; // Use port 5000 to match Vite proxy
 
 app.use(cors({
   origin: ['http://localhost:3000', 'http://127.0.0.1:3000'],
   credentials: false // Changed to match client configuration
 }));
+
+// Add a public health check endpoint that doesn't require authentication
+app.get('/api/public-health', (req, res) => {
+  res.json({ status: 'ok', message: 'Server is running' });
+});
+
+// API routes should be processed before static file serving
+// We'll move the static and catch-all routes after the API routes
 app.use(express.json({ limit: '1mb' })); // Limit JSON body size
 app.use(express.urlencoded({ extended: true, limit: '1mb' })); // Limit URL-encoded body size
 
@@ -90,9 +107,18 @@ const testFieldValidation: RequestHandler = async (req, res, next) => {
 app.use('/api', mainRouter);
 // Mount field validation routes
 app.use('/api/settings/field-validation', fieldValidationRoutes);
-// Mount invoice routes
-import invoiceRoutes from './routes/invoiceRoutes';
-app.use('/api', invoiceRoutes);
+
+// Check if public directory exists before setting up static file serving
+const publicDir = path.join(__dirname, 'public');
+if (fs.existsSync(publicDir)) {
+  // Define static file serving and SPA catch-all route
+  app.use(express.static(publicDir));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(publicDir, 'index.html'));
+  });
+} else {
+  console.log(`Public directory not found at: ${publicDir}`);
+}
 
 // Add test endpoint to verify field validation routes are mounted
 app.get('/api/settings/test', testFieldValidation);

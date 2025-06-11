@@ -33,6 +33,7 @@ export interface User extends BaseEntity {
   role: string;
   password?: string;
   active: boolean;
+  trackLocation: boolean;
 }
 
 // JobType entity
@@ -55,6 +56,7 @@ export interface Attachment extends BaseEntity {
 
 // Client entity
 export interface Client extends BaseEntity {
+  clientNumber: number; // Company-specific client number
   name: string;
   firstName?: string;
   lastName?: string;
@@ -71,6 +73,8 @@ export interface Client extends BaseEntity {
 
 // Job entity
 export interface Job extends BaseEntity {
+  jobNumber: number; // Company-specific job number
+  jobIdentifier?: string; // Alphanumeric job identifier
   title: string;
   description?: string;
   status: JobStatus;

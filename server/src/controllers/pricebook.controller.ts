@@ -102,17 +102,12 @@ export const listItems = async (req: AuthenticatedRequest, res: Response) => {
       name: item.name,
       description: item.description,
       price: item.price,
-      cost: item.cost,
-      type: item.type,
+      cost: item.cost,      type: item.type,
       category: item.category,
       brand: item.brand,
       modelNumber: item.modelNumber,
       isTaxable: item.isTaxable,
-      isService: item.type === 'Service',
-      inventory: item.inventory ? item.inventory.map((inv: any) => ({
-        id: inv.id,
-        quantity: inv.quantity
-      })) : []
+      isService: item.type === 'Service'
     }));
     
     res.json(simplifiedItems);
@@ -127,18 +122,11 @@ export const createItem = async (req: AuthenticatedRequest, res: Response) => {
     const companyId = req.user.companyId;
     const validatedData = createPricebookItemSchema.parse({
       ...req.body,
-      companyId
-    });
+      companyId    });
 
     const item = await pricebookService.createItem(validatedData);
     
-    // Add empty inventory array to item if it doesn't exist
-    const itemWithInventory = {
-      ...item,
-      inventory: []
-    };
-    
-    res.status(201).json(itemWithInventory);
+    res.status(201).json(item);
   } catch (error) {
     if (error instanceof z.ZodError) {
       res.status(400).json({ error: error.errors });
@@ -179,9 +167,11 @@ export const updateItem = async (req: AuthenticatedRequest, res: Response) => {
     if (!existingItem) {
       return res.status(404).json({ error: 'Pricebook item not found' });
     }
+    // Ensure companyId matches the user's company and cannot be changed
     const validatedData = updatePricebookItemSchema.parse({
       ...req.body,
-      id: Number(id)
+      id: Number(id),
+      companyId: companyId // Force to use user's company ID
     });
     const updatedItem = await pricebookService.updateItem(validatedData);
     res.json(updatedItem);

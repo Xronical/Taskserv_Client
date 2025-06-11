@@ -1,6 +1,6 @@
 {
-  "short_name": "Workiz Clone",
-  "name": "Workiz Clone Task Management System",
+  "short_name": "TaskServ",
+  "name": "TaskServ Task Management System",
   "icons": [
     {
       "src": "favicon.ico",

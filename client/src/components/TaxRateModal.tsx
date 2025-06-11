@@ -133,7 +133,7 @@ const TaxRateModal: React.FC<TaxRateModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`${mode === 'add' ? 'Add' : 'Edit'} Tax Rate`}>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-6 p-6 bg-white rounded-lg shadow-md max-w-lg mx-auto">
         <div>
           <label htmlFor="name" className="block text-sm font-medium text-gray-700">
             Name
@@ -145,6 +145,7 @@ const TaxRateModal: React.FC<TaxRateModalProps> = ({
             onChange={handleChange}
             required
             placeholder="Tax Rate Name"
+            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
           />
         </div>
 
@@ -163,6 +164,7 @@ const TaxRateModal: React.FC<TaxRateModalProps> = ({
             onChange={handleChange}
             required
             placeholder="Tax Rate Percentage"
+            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
           />
         </div>
 
@@ -176,8 +178,8 @@ const TaxRateModal: React.FC<TaxRateModalProps> = ({
             value={formData.description}
             onChange={handleChange}
             rows={3}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
             placeholder="Description (optional)"
+            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
           />
         </div>
 
@@ -188,9 +190,9 @@ const TaxRateModal: React.FC<TaxRateModalProps> = ({
             type="checkbox"
             checked={formData.isDefault}
             onChange={handleChange}
-            className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+            className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
           />
-          <label htmlFor="isDefault" className="ml-2 block text-sm text-gray-900">
+          <label htmlFor="isDefault" className="ml-2 text-sm text-gray-700">
             Set as default tax rate
           </label>
         </div>
@@ -202,24 +204,24 @@ const TaxRateModal: React.FC<TaxRateModalProps> = ({
             type="checkbox"
             checked={formData.isActive}
             onChange={handleChange}
-            className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+            className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
           />
-          <label htmlFor="isActive" className="ml-2 block text-sm text-gray-900">
+          <label htmlFor="isActive" className="ml-2 text-sm text-gray-700">
             Active
           </label>
         </div>
 
-        <div className="flex justify-end gap-2 pt-4">
+        <div className="flex justify-end space-x-4 mt-6">
           <Button
             type="button"
             onClick={onClose}
-            className="bg-white text-gray-700 border border-gray-300"
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
           >
             Cancel
           </Button>
           <Button
             type="submit"
-            className="bg-[#FFD600] text-black"
+            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
             loading={isSubmitting}
           >
             {mode === 'add' ? 'Add' : 'Update'} Tax Rate

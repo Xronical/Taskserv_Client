@@ -3,9 +3,13 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.JobService = void 0;
 const prisma_1 = require("../config/prisma");
 const client_1 = require("@prisma/client");
+const jobNumbering_service_1 = require("./jobNumbering.service");
 class JobService {
     static async create(data) {
+        var _a;
         console.log('Job service create data:', JSON.stringify(data, null, 2));
+        // Generate the next job identifier using the numbering service
+        const { jobNumber, jobIdentifier } = await jobNumbering_service_1.JobNumberingService.getNextJobIdentifier(data.companyId);
         // If tax rate is not provided, try to find the default one
         let taxRateId = data.taxRateId;
         if (!taxRateId) {
@@ -25,7 +29,7 @@ class JobService {
                 console.error('Failed to find default tax rate:', error);
             }
         }
-        const createData = Object.assign(Object.assign(Object.assign(Object.assign({ title: data.title, description: data.description, status: data.status || client_1.JobStatus.Submitted, scheduledAt: data.scheduledAt, endTime: data.endTime, client: { connect: { id: data.clientId } }, company: { connect: { id: data.companyId } }, source: data.source, tags: data.tags || [], 
+        const createData = Object.assign(Object.assign(Object.assign(Object.assign({ title: data.title, description: data.description, status: data.status || client_1.JobStatus.Submitted, scheduledAt: data.scheduledAt, endTime: data.endTime, jobNumber: jobNumber, jobIdentifier: jobIdentifier, client: { connect: { id: data.clientId } }, company: { connect: { id: data.companyId } }, source: data.source, tags: data.tags || [], 
             // Job-specific location fields
             jobAddress: data.jobAddress, jobUnit: data.jobUnit, jobCity: data.jobCity, jobState: data.jobState, jobZipCode: data.jobZipCode, jobCountry: data.jobCountry, 
             // Job-specific contact fields
@@ -54,16 +58,61 @@ class JobService {
                 estimate: true,
                 taxRate: true
             }
-        });
+        }); // If the job has scheduling information, create a calendar event for it
+        if (job.scheduledAt) {
+            try {
+                console.log(`Creating calendar event for job #${job.id} scheduled at ${job.scheduledAt}`);
+                // Calculate end time if not provided (use job type duration or default 1 hour)
+                let eventEndTime = job.endTime;
+                if (!eventEndTime) {
+                    if ((_a = job.jobType) === null || _a === void 0 ? void 0 : _a.duration) {
+                        // If job type has a duration in minutes, use it
+                        eventEndTime = new Date(job.scheduledAt);
+                        eventEndTime.setMinutes(eventEndTime.getMinutes() + job.jobType.duration);
+                    }
+                    else {
+                        // Default to 1 hour appointment
+                        eventEndTime = new Date(job.scheduledAt);
+                        eventEndTime.setHours(eventEndTime.getHours() + 1);
+                    }
+                }
+                // Create calendar event for this job
+                const eventTitle = job.client ? `${job.client.name} - ${job.title}` : job.title;
+                const calendarEvent = await prisma_1.prisma.calendarEvent.create({
+                    data: {
+                        title: eventTitle,
+                        startTime: job.scheduledAt,
+                        endTime: eventEndTime,
+                        companyId: job.companyId,
+                        userId: job.userId,
+                        jobId: job.id
+                    }
+                });
+                console.log(`Successfully created calendar event #${calendarEvent.id} for job #${job.id}`);
+            }
+            catch (error) {
+                console.error(`Failed to create calendar event for job #${job.id}:`, error);
+                // Continue without failing the job creation
+            }
+        }
+        else {
+            console.log(`Job #${job.id} has no scheduled time, skipping calendar event creation`);
+        }
         return job;
     }
     static async findAll(companyId, filters) {
+        var _a, _b, _c, _d;
+        console.log('🔍 JobService.findAll - Called with:', {
+            companyId,
+            filters,
+            timestamp: new Date().toISOString()
+        });
         const jobs = await prisma_1.prisma.job.findMany({
-            where: Object.assign(Object.assign({ companyId, isDeleted: false }, ((filters === null || filters === void 0 ? void 0 : filters.status) ? { status: filters.status } : {})), ((filters === null || filters === void 0 ? void 0 : filters.technicianId) ? { userId: filters.technicianId } : {})),
-            include: {
+            where: Object.assign(Object.assign({ companyId, isDeleted: false }, ((filters === null || filters === void 0 ? void 0 : filters.status) ? { status: filters.status } : {})), ((filters === null || filters === void 0 ? void 0 : filters.technicianId) ? { userId: filters.technicianId } : {})), include: {
                 client: {
                     select: {
                         id: true,
+                        clientNumber: true,
                         name: true,
                         email: true,
                         phone: true,
@@ -97,6 +146,18 @@ class JobService {
                 { createdAt: 'desc' }
             ]
         });
+        console.log('🔍 JobService.findAll - Database query returned:', {
+            totalJobs: jobs.length,
+            companyIdQueried: companyId,
+            jobNumbers: jobs.map(job => job.jobNumber).sort((a, b) => a - b),
+            hasJob5477: jobs.some(job => job.jobNumber === 5477),
+            job5477Details: jobs.find(job => job.jobNumber === 5477) ? {
+                id: (_a = jobs.find(job => job.jobNumber === 5477)) === null || _a === void 0 ? void 0 : _a.id,
+                jobNumber: (_b = jobs.find(job => job.jobNumber === 5477)) === null || _b === void 0 ? void 0 : _b.jobNumber,
+                title: (_c = jobs.find(job => job.jobNumber === 5477)) === null || _c === void 0 ? void 0 : _c.title,
+                companyId: (_d = jobs.find(job => job.jobNumber === 5477)) === null || _d === void 0 ? void 0 : _d.companyId
+            } : null
+        });
         return jobs;
     }
     static async findById(id, companyId) {
@@ -105,11 +166,49 @@ class JobService {
                 id,
                 companyId,
                 isDeleted: false
+            }, include: {
+                client: {
+                    select: {
+                        id: true,
+                        clientNumber: true,
+                        name: true,
+                        email: true,
+                        phone: true,
+                        address: true,
+                        unit: true,
+                        city: true,
+                        state: true,
+                        zipCode: true,
+                        country: true
+                    }
+                },
+                jobType: true,
+                user: true,
+                tasks: true,
+                estimate: true,
+                taxRate: true,
+                items: {
+                    include: {
+                        taxRate: true,
+                        pricebookItem: true
+                    }
+                }
+            }
+        });
+        return job;
+    }
+    static async findByJobNumber(jobNumber, companyId) {
+        const job = await prisma_1.prisma.job.findFirst({
+            where: {
+                jobNumber,
+                companyId,
+                isDeleted: false
             },
             include: {
                 client: {
                     select: {
                         id: true,
+                        clientNumber: true,
                         name: true,
                         email: true,
                         phone: true,
@@ -157,12 +256,20 @@ class JobService {
         if (!estimate) {
             throw new Error('Estimate not found or does not belong to company');
         }
+        // Generate the next job number for this company
+        const lastJob = await prisma_1.prisma.job.findFirst({
+            where: { companyId: companyId },
+            orderBy: { jobNumber: 'desc' },
+            select: { jobNumber: true }
+        });
+        const nextJobNumber = ((lastJob === null || lastJob === void 0 ? void 0 : lastJob.jobNumber) || 0) + 1;
         // Create job from estimate
         const job = await prisma_1.prisma.job.create({
             data: {
                 title: estimate.title,
                 description: estimate.description,
                 status: client_1.JobStatus.Submitted,
+                jobNumber: nextJobNumber,
                 client: { connect: { id: estimate.clientId } },
                 company: { connect: { id: companyId } },
                 estimate: { connect: { id: estimate.id } }
@@ -190,6 +297,7 @@ class JobService {
         return job;
     }
     static async update(id, companyId, data) {
+        var _a;
         // First verify job exists and belongs to company
         const job = await this.findById(id, companyId);
         if (!job) {
@@ -220,7 +328,74 @@ class JobService {
                 tasks: true,
                 taxRate: true
             }
-        });
+        }); // If the job's scheduling information has changed, update the calendar event
+        if (data.scheduledAt || data.endTime || data.status || data.title || data.userId) {
+            try {
+                console.log(`Job #${id} updated with scheduling changes, updating calendar events`);
+                // Find existing calendar event for this job
+                const existingEvent = await prisma_1.prisma.calendarEvent.findFirst({
+                    where: {
+                        jobId: id,
+                        companyId
+                    }
+                });
+                // If job is cancelled or unscheduled, delete the calendar event
+                if (data.status === client_1.JobStatus.Cancelled || data.status === client_1.JobStatus.Unscheduled) {
+                    if (existingEvent) {
+                        console.log(`Deleting calendar event #${existingEvent.id} for cancelled/unscheduled job #${id}`);
+                        await prisma_1.prisma.calendarEvent.delete({
+                            where: { id: existingEvent.id }
+                        });
+                    }
+                }
+                // Otherwise update or create event
+                else {
+                    // Calculate end time if not provided (use job type duration or default 1 hour)
+                    let eventEndTime = updatedJob.endTime;
+                    if (!eventEndTime && updatedJob.scheduledAt) {
+                        if ((_a = updatedJob.jobType) === null || _a === void 0 ? void 0 : _a.duration) {
+                            // If job type has a duration in minutes, use it
+                            eventEndTime = new Date(updatedJob.scheduledAt);
+                            eventEndTime.setMinutes(eventEndTime.getMinutes() + updatedJob.jobType.duration);
+                        }
+                        else {
+                            // Default to 1 hour appointment
+                            eventEndTime = new Date(updatedJob.scheduledAt);
+                            eventEndTime.setHours(eventEndTime.getHours() + 1);
+                        }
+                    }
+                    const eventTitle = updatedJob.client
+                        ? `${updatedJob.client.name} - ${updatedJob.title}`
+                        : updatedJob.title;
+                    if (existingEvent) {
+                        // Update existing calendar event
+                        console.log(`Updating calendar event #${existingEvent.id} for job #${id}`);
+                        await prisma_1.prisma.calendarEvent.update({
+                            where: { id: existingEvent.id },
+                            data: Object.assign(Object.assign(Object.assign({ title: eventTitle }, (updatedJob.scheduledAt && { startTime: updatedJob.scheduledAt })), (eventEndTime && { endTime: eventEndTime })), (data.userId && { userId: data.userId }))
+                        });
+                    }
+                    else if (updatedJob.scheduledAt) {
+                        // Create new calendar event
+                        console.log(`Creating new calendar event for job #${id} (previously had none)`);
+                        await prisma_1.prisma.calendarEvent.create({
+                            data: {
+                                title: eventTitle,
+                                startTime: updatedJob.scheduledAt,
+                                endTime: eventEndTime || new Date(updatedJob.scheduledAt.getTime() + 60 * 60 * 1000), // 1 hour default
+                                companyId: updatedJob.companyId,
+                                userId: updatedJob.userId,
+                                jobId: updatedJob.id
+                            }
+                        });
+                    }
+                }
+            }
+            catch (error) {
+                console.error(`Failed to update calendar event for job #${id}:`, error);
+                // Continue without failing the job update
+            }
+        }
         return updatedJob;
     }
     static async updateStatus(id, companyId, status) {

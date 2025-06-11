@@ -399,10 +399,9 @@ const JobItemsTab: React.FC<JobItemsTabProps> = ({ jobId }) => {
       handleDeleteItem(item.id);
     }
   };
-
   // Render Component
   return (
-    <div className="space-y-6 pb-24 max-w-7xl mx-auto">
+    <div className="space-y-6 pb-24">
       {/* Header Section */}
       <div className="bg-white rounded-xl p-6 shadow-sm">
         <div className="flex justify-between items-center">

@@ -24,36 +24,39 @@ export declare class EstimateService {
         client: {
             name: string;
             id: number;
-            address: string | null;
-            city: string | null;
-            state: string | null;
-            zipCode: string | null;
-            country: string | null;
-            phone: string | null;
-            email: string | null;
             createdAt: Date;
             updatedAt: Date;
+            address: string | null;
+            city: string | null;
+            country: string | null;
+            email: string | null;
+            phone: string | null;
+            state: string | null;
+            zipCode: string | null;
             companyId: number;
             notes: string | null;
             isDeleted: boolean;
             unit: string | null;
+            clientNumber: number;
         };
         company: {
             name: string;
             id: number;
             domain: string | null;
             isActive: boolean;
-            logoUrl: string | null;
-            address: string | null;
-            city: string | null;
-            state: string | null;
-            zipCode: string | null;
-            country: string | null;
-            phone: string | null;
-            email: string | null;
-            website: string | null;
             createdAt: Date;
             updatedAt: Date;
+            address: string | null;
+            city: string | null;
+            country: string | null;
+            email: string | null;
+            logoUrl: string | null;
+            phone: string | null;
+            state: string | null;
+            website: string | null;
+            zipCode: string | null;
+            useCodedJobIdentifiers: boolean;
+            startingJobNumber: number;
         };
         jobs: {
             id: number;
@@ -68,9 +71,9 @@ export declare class EstimateService {
             description: string | null;
             status: import(".prisma/client").$Enums.JobStatus;
             total: number | null;
+            balance: number | null;
             subtotal: number | null;
             tax: number | null;
-            balance: number | null;
             scheduledAt: Date | null;
             jobTypeId: number | null;
             estimateId: number | null;
@@ -87,6 +90,8 @@ export declare class EstimateService {
             source: string | null;
             tags: string[];
             taxRateId: number | null;
+            jobNumber: number;
+            jobIdentifier: string | null;
         }[];
         items: ({
             pricebookItem: {
@@ -111,11 +116,11 @@ export declare class EstimateService {
             name: string;
             id: number;
             description: string | null;
-            quantity: number;
-            pricebookItemId: number | null;
             tax: number;
             estimateId: number;
             price: number;
+            quantity: number;
+            pricebookItemId: number | null;
         })[];
     } & {
         id: number;
@@ -134,36 +139,39 @@ export declare class EstimateService {
         client: {
             name: string;
             id: number;
-            address: string | null;
-            city: string | null;
-            state: string | null;
-            zipCode: string | null;
-            country: string | null;
-            phone: string | null;
-            email: string | null;
             createdAt: Date;
             updatedAt: Date;
+            address: string | null;
+            city: string | null;
+            country: string | null;
+            email: string | null;
+            phone: string | null;
+            state: string | null;
+            zipCode: string | null;
             companyId: number;
             notes: string | null;
             isDeleted: boolean;
             unit: string | null;
+            clientNumber: number;
         };
         company: {
             name: string;
             id: number;
             domain: string | null;
             isActive: boolean;
-            logoUrl: string | null;
-            address: string | null;
-            city: string | null;
-            state: string | null;
-            zipCode: string | null;
-            country: string | null;
-            phone: string | null;
-            email: string | null;
-            website: string | null;
             createdAt: Date;
             updatedAt: Date;
+            address: string | null;
+            city: string | null;
+            country: string | null;
+            email: string | null;
+            logoUrl: string | null;
+            phone: string | null;
+            state: string | null;
+            website: string | null;
+            zipCode: string | null;
+            useCodedJobIdentifiers: boolean;
+            startingJobNumber: number;
         };
         jobs: {
             id: number;
@@ -178,9 +186,9 @@ export declare class EstimateService {
             description: string | null;
             status: import(".prisma/client").$Enums.JobStatus;
             total: number | null;
+            balance: number | null;
             subtotal: number | null;
             tax: number | null;
-            balance: number | null;
             scheduledAt: Date | null;
             jobTypeId: number | null;
             estimateId: number | null;
@@ -197,6 +205,8 @@ export declare class EstimateService {
             source: string | null;
             tags: string[];
             taxRateId: number | null;
+            jobNumber: number;
+            jobIdentifier: string | null;
         }[];
         items: ({
             pricebookItem: {
@@ -221,11 +231,11 @@ export declare class EstimateService {
             name: string;
             id: number;
             description: string | null;
-            quantity: number;
-            pricebookItemId: number | null;
             tax: number;
             estimateId: number;
             price: number;
+            quantity: number;
+            pricebookItemId: number | null;
         })[];
     } & {
         id: number;
@@ -244,36 +254,39 @@ export declare class EstimateService {
         client: {
             name: string;
             id: number;
-            address: string | null;
-            city: string | null;
-            state: string | null;
-            zipCode: string | null;
-            country: string | null;
-            phone: string | null;
-            email: string | null;
             createdAt: Date;
             updatedAt: Date;
+            address: string | null;
+            city: string | null;
+            country: string | null;
+            email: string | null;
+            phone: string | null;
+            state: string | null;
+            zipCode: string | null;
             companyId: number;
             notes: string | null;
             isDeleted: boolean;
             unit: string | null;
+            clientNumber: number;
         };
         company: {
             name: string;
             id: number;
             domain: string | null;
             isActive: boolean;
-            logoUrl: string | null;
-            address: string | null;
-            city: string | null;
-            state: string | null;
-            zipCode: string | null;
-            country: string | null;
-            phone: string | null;
-            email: string | null;
-            website: string | null;
             createdAt: Date;
             updatedAt: Date;
+            address: string | null;
+            city: string | null;
+            country: string | null;
+            email: string | null;
+            logoUrl: string | null;
+            phone: string | null;
+            state: string | null;
+            website: string | null;
+            zipCode: string | null;
+            useCodedJobIdentifiers: boolean;
+            startingJobNumber: number;
         };
         jobs: {
             id: number;
@@ -288,9 +301,9 @@ export declare class EstimateService {
             description: string | null;
             status: import(".prisma/client").$Enums.JobStatus;
             total: number | null;
+            balance: number | null;
             subtotal: number | null;
             tax: number | null;
-            balance: number | null;
             scheduledAt: Date | null;
             jobTypeId: number | null;
             estimateId: number | null;
@@ -307,6 +320,8 @@ export declare class EstimateService {
             source: string | null;
             tags: string[];
             taxRateId: number | null;
+            jobNumber: number;
+            jobIdentifier: string | null;
         }[];
         items: ({
             pricebookItem: {
@@ -331,11 +346,11 @@ export declare class EstimateService {
             name: string;
             id: number;
             description: string | null;
-            quantity: number;
-            pricebookItemId: number | null;
             tax: number;
             estimateId: number;
             price: number;
+            quantity: number;
+            pricebookItemId: number | null;
         })[];
     } & {
         id: number;
@@ -354,36 +369,39 @@ export declare class EstimateService {
         client: {
             name: string;
             id: number;
-            address: string | null;
-            city: string | null;
-            state: string | null;
-            zipCode: string | null;
-            country: string | null;
-            phone: string | null;
-            email: string | null;
             createdAt: Date;
             updatedAt: Date;
+            address: string | null;
+            city: string | null;
+            country: string | null;
+            email: string | null;
+            phone: string | null;
+            state: string | null;
+            zipCode: string | null;
             companyId: number;
             notes: string | null;
             isDeleted: boolean;
             unit: string | null;
+            clientNumber: number;
         };
         company: {
             name: string;
             id: number;
             domain: string | null;
             isActive: boolean;
-            logoUrl: string | null;
-            address: string | null;
-            city: string | null;
-            state: string | null;
-            zipCode: string | null;
-            country: string | null;
-            phone: string | null;
-            email: string | null;
-            website: string | null;
             createdAt: Date;
             updatedAt: Date;
+            address: string | null;
+            city: string | null;
+            country: string | null;
+            email: string | null;
+            logoUrl: string | null;
+            phone: string | null;
+            state: string | null;
+            website: string | null;
+            zipCode: string | null;
+            useCodedJobIdentifiers: boolean;
+            startingJobNumber: number;
         };
         jobs: {
             id: number;
@@ -398,9 +416,9 @@ export declare class EstimateService {
             description: string | null;
             status: import(".prisma/client").$Enums.JobStatus;
             total: number | null;
+            balance: number | null;
             subtotal: number | null;
             tax: number | null;
-            balance: number | null;
             scheduledAt: Date | null;
             jobTypeId: number | null;
             estimateId: number | null;
@@ -417,6 +435,8 @@ export declare class EstimateService {
             source: string | null;
             tags: string[];
             taxRateId: number | null;
+            jobNumber: number;
+            jobIdentifier: string | null;
         }[];
         items: ({
             pricebookItem: {
@@ -441,11 +461,11 @@ export declare class EstimateService {
             name: string;
             id: number;
             description: string | null;
-            quantity: number;
-            pricebookItemId: number | null;
             tax: number;
             estimateId: number;
             price: number;
+            quantity: number;
+            pricebookItemId: number | null;
         })[];
     } & {
         id: number;
@@ -464,36 +484,39 @@ export declare class EstimateService {
         client: {
             name: string;
             id: number;
-            address: string | null;
-            city: string | null;
-            state: string | null;
-            zipCode: string | null;
-            country: string | null;
-            phone: string | null;
-            email: string | null;
             createdAt: Date;
             updatedAt: Date;
+            address: string | null;
+            city: string | null;
+            country: string | null;
+            email: string | null;
+            phone: string | null;
+            state: string | null;
+            zipCode: string | null;
             companyId: number;
             notes: string | null;
             isDeleted: boolean;
             unit: string | null;
+            clientNumber: number;
         };
         company: {
             name: string;
             id: number;
             domain: string | null;
             isActive: boolean;
-            logoUrl: string | null;
-            address: string | null;
-            city: string | null;
-            state: string | null;
-            zipCode: string | null;
-            country: string | null;
-            phone: string | null;
-            email: string | null;
-            website: string | null;
             createdAt: Date;
             updatedAt: Date;
+            address: string | null;
+            city: string | null;
+            country: string | null;
+            email: string | null;
+            logoUrl: string | null;
+            phone: string | null;
+            state: string | null;
+            website: string | null;
+            zipCode: string | null;
+            useCodedJobIdentifiers: boolean;
+            startingJobNumber: number;
         };
         jobs: {
             id: number;
@@ -508,9 +531,9 @@ export declare class EstimateService {
             description: string | null;
             status: import(".prisma/client").$Enums.JobStatus;
             total: number | null;
+            balance: number | null;
             subtotal: number | null;
             tax: number | null;
-            balance: number | null;
             scheduledAt: Date | null;
             jobTypeId: number | null;
             estimateId: number | null;
@@ -527,6 +550,8 @@ export declare class EstimateService {
             source: string | null;
             tags: string[];
             taxRateId: number | null;
+            jobNumber: number;
+            jobIdentifier: string | null;
         }[];
         items: ({
             pricebookItem: {
@@ -551,11 +576,11 @@ export declare class EstimateService {
             name: string;
             id: number;
             description: string | null;
-            quantity: number;
-            pricebookItemId: number | null;
             tax: number;
             estimateId: number;
             price: number;
+            quantity: number;
+            pricebookItemId: number | null;
         })[];
     } & {
         id: number;
@@ -576,36 +601,39 @@ export declare class EstimateService {
             client: {
                 name: string;
                 id: number;
-                address: string | null;
-                city: string | null;
-                state: string | null;
-                zipCode: string | null;
-                country: string | null;
-                phone: string | null;
-                email: string | null;
                 createdAt: Date;
                 updatedAt: Date;
+                address: string | null;
+                city: string | null;
+                country: string | null;
+                email: string | null;
+                phone: string | null;
+                state: string | null;
+                zipCode: string | null;
                 companyId: number;
                 notes: string | null;
                 isDeleted: boolean;
                 unit: string | null;
+                clientNumber: number;
             };
             company: {
                 name: string;
                 id: number;
                 domain: string | null;
                 isActive: boolean;
-                logoUrl: string | null;
-                address: string | null;
-                city: string | null;
-                state: string | null;
-                zipCode: string | null;
-                country: string | null;
-                phone: string | null;
-                email: string | null;
-                website: string | null;
                 createdAt: Date;
                 updatedAt: Date;
+                address: string | null;
+                city: string | null;
+                country: string | null;
+                email: string | null;
+                logoUrl: string | null;
+                phone: string | null;
+                state: string | null;
+                website: string | null;
+                zipCode: string | null;
+                useCodedJobIdentifiers: boolean;
+                startingJobNumber: number;
             };
             jobs: {
                 id: number;
@@ -620,9 +648,9 @@ export declare class EstimateService {
                 description: string | null;
                 status: import(".prisma/client").$Enums.JobStatus;
                 total: number | null;
+                balance: number | null;
                 subtotal: number | null;
                 tax: number | null;
-                balance: number | null;
                 scheduledAt: Date | null;
                 jobTypeId: number | null;
                 estimateId: number | null;
@@ -639,6 +667,8 @@ export declare class EstimateService {
                 source: string | null;
                 tags: string[];
                 taxRateId: number | null;
+                jobNumber: number;
+                jobIdentifier: string | null;
             }[];
             items: ({
                 pricebookItem: {
@@ -663,11 +693,11 @@ export declare class EstimateService {
                 name: string;
                 id: number;
                 description: string | null;
-                quantity: number;
-                pricebookItemId: number | null;
                 tax: number;
                 estimateId: number;
                 price: number;
+                quantity: number;
+                pricebookItemId: number | null;
             })[];
         } & {
             id: number;
@@ -702,4 +732,14 @@ export declare class EstimateService {
         isTaxable: boolean;
         modelNumber: string | null;
     }[]>;
+    static generatePDF(id: number, companyId: number): Promise<string>;
+    static sendEmail(id: number, companyId: number, emailData: {
+        to: string;
+        cc?: string;
+        bcc?: string;
+        subject: string;
+        message: string;
+        attachPdf: boolean;
+        sendCopy: boolean;
+    }): Promise<void>;
 }

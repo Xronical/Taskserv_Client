@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Maps API Test</title>
+</head>
+<body>
+    <h1>Google Maps API Test</h1>
+    <div id="map" style="height: 400px; width: 100%;"></div>
+    
+    <script>
+        // Test the Google Maps loader
+        async function testGoogleMaps() {
+            console.log('Testing Google Maps API loading...');
+            
+            try {
+                // Import the loader (simulate ES modules)
+                const apiKey = 'AIzaSyDIZqf6ecWwKZlWShD6LUxUtjDRYiTZL5M';
+                
+                // Check if Google Maps is already loaded
+                if (window.google && window.google.maps) {
+                    console.log('Google Maps already loaded!');
+                    initMap();
+                    return;
+                }
+                
+                // Load Google Maps script manually for testing
+                const script = document.createElement('script');
+                script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&loading=async`;
+                script.async = true;
+                script.defer = true;
+                
+                script.onload = function() {
+                    console.log('Google Maps script loaded');
+                    
+                    // Wait for API to be fully initialized
+                    let attempts = 0;
+                    const maxAttempts = 50;
+                    
+                    const checkReady = () => {
+                        attempts++;
+                        console.log(`Checking Google Maps readiness, attempt ${attempts}`);
+                        
+                        if (window.google && window.google.maps && window.google.maps.Map && window.google.maps.MapTypeId) {
+                            console.log('Google Maps API is ready!');
+                            initMap();
+                            return;
+                        }
+                        
+                        if (attempts >= maxAttempts) {
+                            console.error('Timeout waiting for Google Maps API');
+                            return;
+                        }
+                        
+                        setTimeout(checkReady, 100);
+                    };
+                    
+                    checkReady();
+                };
+                
+                script.onerror = function() {
+                    console.error('Failed to load Google Maps script');
+                };
+                
+                document.head.appendChild(script);
+                
+            } catch (error) {
+                console.error('Error in testGoogleMaps:', error);
+            }
+        }
+        
+        function initMap() {
+            try {
+                console.log('Initializing map...');
+                console.log('Google Maps API available:', !!window.google?.maps);
+                console.log('Map constructor available:', !!window.google?.maps?.Map);
+                console.log('MapTypeId available:', !!window.google?.maps?.MapTypeId);
+                console.log('ROADMAP available:', !!window.google?.maps?.MapTypeId?.ROADMAP);
+                
+                const mapElement = document.getElementById('map');
+                if (!mapElement) {
+                    console.error('Map element not found');
+                    return;
+                }
+                
+                const map = new google.maps.Map(mapElement, {
+                    zoom: 10,
+                    center: { lat: 37.7749, lng: -122.4194 },
+                    mapTypeId: google.maps.MapTypeId.ROADMAP
+                });
+                
+                console.log('Map initialized successfully!', map);
+                
+                // Add a test marker
+                new google.maps.Marker({
+                    position: { lat: 37.7749, lng: -122.4194 },
+                    map: map,
+                    title: 'Test Marker'
+                });
+                
+            } catch (error) {
+                console.error('Error initializing map:', error);
+            }
+        }
+        
+        // Start the test
+        testGoogleMaps();
+    </script>
+</body>
+</html>

@@ -341,3 +341,38 @@ ClientController.getDetails = async (req, res) => {
         });
     }
 };
+ClientController.getDetailsByClientNumber = async (req, res) => {
+    try {
+        if (!req.companyId) {
+            return res.status(401).json({
+                status: 'error',
+                message: 'Unauthorized - Company context required'
+            });
+        }
+        const clientNumber = parseInt(req.params.clientNumber);
+        if (isNaN(clientNumber)) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Invalid client number'
+            });
+        }
+        const client = await client_service_1.ClientService.findByClientNumber(clientNumber, req.companyId);
+        if (!client) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Client not found'
+            });
+        }
+        res.json({
+            status: 'success',
+            data: client,
+        });
+    }
+    catch (error) {
+        console.error('Error fetching client by number:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to fetch client'
+        });
+    }
+};

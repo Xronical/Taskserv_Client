@@ -28,6 +28,7 @@ export type BaseResponse<T = any> = {
   status: 'success' | 'error';
   data: T;
   message?: string;
+  suppressToast?: boolean;
 };
 
 // Response with pagination

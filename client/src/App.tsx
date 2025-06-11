@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Route, Switch, Redirect } from 'react-router-d
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import LocationTracker from './components/LocationTracker';
 import LoginPage from './pages/Login';
 import RegisterPage from './pages/Register';
 import DashboardPage from './pages/Dashboard';
@@ -21,18 +22,27 @@ import InvoiceEditorPage from './pages/InvoiceEditor';
 import InvoiceTemplates from './pages/InvoiceTemplates';
 import InvoiceTemplateEditor from './pages/InvoiceTemplateEditor';
 import InvoiceEmailPage from './pages/InvoiceEmail';
+import EstimateEmailPage from './pages/EstimateEmail';
 import LeadsPage from './pages/Leads';
 import PricebookPage from './pages/Pricebook';
 import InventoryPage from './pages/Inventory';
-import UsersPage from './pages/Users';
+import ReportsPage from './pages/Reports';
+import UserSettingsPage from './pages/UserSettingsPage';
 import Settings from './pages/Settings';
 import TaxSettings from './pages/TaxSettings';
+import TaxReport from './pages/reports/TaxReport';
+import PaymentsReport from './pages/reports/PaymentsReport';
+import SalesReport from './pages/reports/SalesReport';
+import ItemsServicesReport from './pages/reports/ItemsServicesReport';
+import ActivityReport from './pages/reports/ActivityReport';
+import AuditLogPage from './pages/AuditLogPage';
+import TechnicianMapPage from './pages/TechnicianMapPage';
 
 const App: React.FC = () => {
   return (
     <Router>
       <ToastContainer
-        position="top-right"
+        position="top-center"
         autoClose={3000}
         hideProgressBar={false}
         newestOnTop
@@ -43,17 +53,19 @@ const App: React.FC = () => {
         pauseOnHover
         theme="light"
       />
-      <Switch>
+      <LocationTracker>
+        <Switch>
         <Route path="/login" component={LoginPage} />
         <Route path="/register" component={RegisterPage} />
         <ProtectedRoute path="/dashboard" component={DashboardPage} />
         <ProtectedRoute path="/calendar" component={CalendarPage} />
-        <ProtectedRoute path="/clients/:id" component={ClientDetails} />
+        <ProtectedRoute path="/clients/:clientNumber" component={ClientDetails} />
         <ProtectedRoute path="/clients" component={ClientsPage} />
         <ProtectedRoute path="/jobs/new" component={NewJobPage} />
-        <ProtectedRoute path="/jobs/:id" component={JobDetails} />
+        <ProtectedRoute path="/jobs/:jobNumber" component={JobDetails} />
         <ProtectedRoute path="/jobs" component={JobsPage} />
         <ProtectedRoute path="/estimates/new" component={EstimateDetail} />
+        <ProtectedRoute path="/estimates/:id/email" component={EstimateEmailPage} />
         <ProtectedRoute path="/estimates/:id" component={EstimateDetail} />
         <ProtectedRoute path="/estimates" exact component={EstimatesPage} />
         <ProtectedRoute path="/invoices/new" component={InvoiceEditorPage} />
@@ -67,12 +79,21 @@ const App: React.FC = () => {
         <ProtectedRoute path="/leads" component={LeadsPage} />
         <ProtectedRoute path="/pricebook" component={PricebookPage} />
         <ProtectedRoute path="/inventory" component={InventoryPage} />
-        <ProtectedRoute path="/users" component={UsersPage} />
+        <ProtectedRoute path="/reports/tax" component={TaxReport} />
+        <ProtectedRoute path="/reports/payment" component={PaymentsReport} />
+        <ProtectedRoute path="/reports/sales" component={SalesReport} />
+        <ProtectedRoute path="/reports/items" component={ItemsServicesReport} />
+        <ProtectedRoute path="/reports/activity" component={ActivityReport} />
+        <ProtectedRoute path="/reports" exact component={ReportsPage} />
+        <ProtectedRoute path="/user-settings/:id" component={UserSettingsPage} />
         <ProtectedRoute path="/settings" component={Settings} />
         <ProtectedRoute path="/tax-settings" component={TaxSettings} />
+        <ProtectedRoute path="/audit-logs" component={AuditLogPage} />
+        <ProtectedRoute path="/technician-map" component={TechnicianMapPage} />
         <ProtectedRoute path="/" exact component={DashboardPage} />
         <Redirect to="/dashboard" />
       </Switch>
+      </LocationTracker>
     </Router>
   );
 };

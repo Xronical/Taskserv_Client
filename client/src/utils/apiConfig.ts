@@ -21,7 +21,7 @@ const getDefaultSuccessMessage = (method: string, url?: string): string => {
 };
 
 // Vite uses import.meta.env for environment variables
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 // Define custom events for auth state
 export const AUTH_EVENTS = {
@@ -485,6 +485,14 @@ export const clientAPI = {
       console.error('Error fetching client:', error);
       throw error;
     }
+  },  getByClientNumber: async (clientNumber: string) => {
+    try {
+      const response = await api.get(`/clients/number/${clientNumber}`);
+      return response;
+    } catch (error) {
+      console.error('Error fetching client by client number:', error);
+      throw error;
+    }
   },
   delete: async (id: string) => {
     try {
@@ -517,6 +525,15 @@ export const userAPI = {
       throw error;
     }
   },
+  getById: async (userId: string | number) => {
+    try {
+      const response = await api.get(`/users/${userId}`);
+      return response;
+    } catch (error) {
+      console.error(`Error fetching user with ID ${userId}:`, error);
+      throw error;
+    }
+  },
   invite: async (data: { email: string; name: string; role: string }) => {
     try {
       const response = await api.post('/users/invite', data);
@@ -535,6 +552,15 @@ export const userAPI = {
       throw error;
     }
   },
+  updateUser: async (userId: string | number, userData: any) => {
+    try {
+      const response = await api.put(`/users/${userId}`, userData);
+      return response;
+    } catch (error) {
+      console.error(`Error updating user with ID ${userId}:`, error);
+      throw error;
+    }
+  },
 };
 
 // Helper function to determine invoice status
@@ -549,34 +575,47 @@ export const calendarAPI = {
   getEvents: async (userId?: number) => {
     try {
       const url = userId ? `/calendar?userId=${userId}` : '/calendar';
+      console.log('Fetching calendar events from URL:', url);
       const response = await api.get(url);
+      console.log('Calendar API response status:', response.status);
+      console.log('Calendar API data length:', response.data.length);
       return response;
     } catch (error) {
       console.error('Error fetching calendar events:', error);
       throw error;
     }
-  },
-  createEvent: async (data: any) => {
+  },  createEvent: async (data: any) => {
     try {
-      const response = await api.post('/calendar', data);
+      const response = await api.post('/calendar', data, {
+        headers: {
+          'X-Suppress-Toast': 'true'
+        }
+      });
       return response;
     } catch (error) {
       console.error('Error creating calendar event:', error);
       throw error;
     }
-  },
-  updateEvent: async (id: number, data: any) => {
+  },updateEvent: async (id: number, data: any) => {
     try {
-      const response = await api.put(`/calendar/${id}`, data);
+      console.log('Updating calendar event:', id, data);
+      const response = await api.put(`/calendar/${id}`, data, {
+        headers: {
+          'X-Suppress-Toast': 'true'
+        }
+      });
       return response;
     } catch (error) {
       console.error('Error updating calendar event:', error);
       throw error;
     }
-  },
-  deleteEvent: async (id: number) => {
+  },  deleteEvent: async (id: number) => {
     try {
-      const response = await api.delete(`/calendar/${id}`);
+      const response = await api.delete(`/calendar/${id}`, {
+        headers: {
+          'X-Suppress-Toast': 'true'
+        }
+      });
       return response;
     } catch (error) {
       console.error('Error deleting calendar event:', error);
@@ -712,6 +751,15 @@ export const jobAPI = {
       throw error;
     }
   },
+  updateByJobNumber: async (jobNumber: number, data: any) => {
+    try {
+      const response = await api.put(`/jobs/number/${jobNumber}`, data);
+      return response;
+    } catch (error) {
+      console.error('Error updating job by job number:', error);
+      throw error;
+    }
+  },
   delete: async (id: number) => {
     try {
       const response = await api.delete(`/jobs/${id}`);
@@ -721,12 +769,30 @@ export const jobAPI = {
       throw error;
     }
   },
+  deleteByJobNumber: async (jobNumber: number) => {
+    try {
+      const response = await api.delete(`/jobs/number/${jobNumber}`);
+      return response;
+    } catch (error) {
+      console.error('Error deleting job by job number:', error);
+      throw error;
+    }
+  },
   getById: async (id: number) => {
     try {
       const response = await api.get(`/jobs/${id}`);
       return response;
     } catch (error) {
       console.error('Error fetching job:', error);
+      throw error;
+    }
+  },
+  getByJobNumber: async (jobNumber: number) => {
+    try {
+      const response = await api.get(`/jobs/number/${jobNumber}`);
+      return response;
+    } catch (error) {
+      console.error('Error fetching job by job number:', error);
       throw error;
     }
   }
@@ -743,12 +809,30 @@ export const jobItemAPI = {
       throw error;
     }
   },
+  getByJobNumber: async (jobNumber: number) => {
+    try {
+      const response = await api.get(`/jobs/number/${jobNumber}/items`);
+      return response;
+    } catch (error) {
+      console.error('Error fetching job items by job number:', error);
+      throw error;
+    }
+  },
   create: async (jobId: number, data: any) => {
     try {
       const response = await api.post(`/jobs/${jobId}/items`, data);
       return response;
     } catch (error) {
       console.error('Error creating job item:', error);
+      throw error;
+    }
+  },
+  createByJobNumber: async (jobNumber: number, data: any) => {
+    try {
+      const response = await api.post(`/jobs/number/${jobNumber}/items`, data);
+      return response;
+    } catch (error) {
+      console.error('Error creating job item by job number:', error);
       throw error;
     }
   },
@@ -874,46 +958,6 @@ export const paymentAPI = {
   }
 };
 
-// Inventory API utilities
-export const inventoryAPI = {
-  getAll: async () => {
-    try {
-      const response = await api.get('/inventory');
-      return response;
-    } catch (error) {
-      console.error('Error fetching inventory items:', error);
-      throw error;
-    }
-  },
-  create: async (data: any) => {
-    try {
-      const response = await api.post('/inventory', data);
-      return response;
-    } catch (error) {
-      console.error('Error creating inventory item:', error);
-      throw error;
-    }
-  },
-  update: async (id: number, data: any) => {
-    try {
-      const response = await api.put(`/inventory/${id}`, data);
-      return response;
-    } catch (error) {
-      console.error('Error updating inventory item:', error);
-      throw error;
-    }
-  },
-  delete: async (id: number) => {
-    try {
-      const response = await api.delete(`/inventory/${id}`);
-      return response;
-    } catch (error) {
-      console.error('Error deleting inventory item:', error);
-      throw error;
-    }
-  }
-};
-
 // Notification API utilities
 export const notificationAPI = {
   getAll: async () => {
@@ -980,6 +1024,30 @@ export const jobTypeAPI = {
       return response;
     } catch (error) {
       console.error('Error deleting job type:', error);
+      throw error;
+    }  }
+};
+
+// Calendar Settings API utilities
+export const calendarSettingsAPI = {
+  getSettings: async () => {
+    try {
+      const response = await api.get('/calendar-settings');
+      return response;
+    } catch (error) {
+      console.error('Error fetching calendar settings:', error);
+      throw error;
+    }
+  },  updateSettings: async (data: any) => {
+    try {
+      const response = await api.put('/calendar-settings', data, {
+        headers: {
+          'X-Suppress-Toast': 'true'
+        }
+      });
+      return response;
+    } catch (error) {
+      console.error('Error updating calendar settings:', error);
       throw error;
     }
   }

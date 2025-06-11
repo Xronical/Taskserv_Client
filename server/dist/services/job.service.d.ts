@@ -36,6 +36,7 @@ export declare class JobService {
         technicianId?: number;
     }): Promise<Job[]>;
     static findById(id: number, companyId: number): Promise<Job | null>;
+    static findByJobNumber(jobNumber: number, companyId: number): Promise<Job | null>;
     static createFromEstimate(estimateId: number, companyId: number): Promise<Job>;
     static update(id: number, companyId: number, data: JobUpdateData): Promise<Job>;
     static updateStatus(id: number, companyId: number, status: JobStatus): Promise<Job>;

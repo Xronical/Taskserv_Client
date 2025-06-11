@@ -73,17 +73,12 @@ const listItems = async (req, res) => {
             name: item.name,
             description: item.description,
             price: item.price,
-            cost: item.cost,
-            type: item.type,
+            cost: item.cost, type: item.type,
             category: item.category,
             brand: item.brand,
             modelNumber: item.modelNumber,
             isTaxable: item.isTaxable,
-            isService: item.type === 'Service',
-            inventory: item.inventory ? item.inventory.map((inv) => ({
-                id: inv.id,
-                quantity: inv.quantity
-            })) : []
+            isService: item.type === 'Service'
         }));
         res.json(simplifiedItems);
     }
@@ -98,9 +93,7 @@ const createItem = async (req, res) => {
         const companyId = req.user.companyId;
         const validatedData = createPricebookItemSchema.parse(Object.assign(Object.assign({}, req.body), { companyId }));
         const item = await pricebookService.createItem(validatedData);
-        // Add empty inventory array to item if it doesn't exist
-        const itemWithInventory = Object.assign(Object.assign({}, item), { inventory: [] });
-        res.status(201).json(itemWithInventory);
+        res.status(201).json(item);
     }
     catch (error) {
         if (error instanceof zod_1.z.ZodError) {
@@ -144,7 +137,9 @@ const updateItem = async (req, res) => {
         if (!existingItem) {
             return res.status(404).json({ error: 'Pricebook item not found' });
         }
-        const validatedData = updatePricebookItemSchema.parse(Object.assign(Object.assign({}, req.body), { id: Number(id) }));
+        // Ensure companyId matches the user's company and cannot be changed
+        const validatedData = updatePricebookItemSchema.parse(Object.assign(Object.assign({}, req.body), { id: Number(id), companyId: companyId // Force to use user's company ID
+         }));
         const updatedItem = await pricebookService.updateItem(validatedData);
         res.json(updatedItem);
     }

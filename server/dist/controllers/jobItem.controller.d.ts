@@ -21,4 +21,14 @@ export declare class JobItemController {
      * DELETE /api/jobs/items/:id
      */
     static deleteJobItem(req: Request, res: Response): Promise<void>;
+    /**
+     * Get all job items for a job by job number
+     * GET /api/jobs/number/:jobNumber/items
+     */
+    static getJobItemsByJobNumber(req: Request, res: Response): Promise<void>;
+    /**
+     * Add a new job item using job number
+     * POST /api/jobs/number/:jobNumber/items
+     */
+    static createJobItemByJobNumber(req: Request, res: Response): Promise<void>;
 }

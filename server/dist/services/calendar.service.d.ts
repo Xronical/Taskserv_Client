@@ -18,4 +18,9 @@ export declare class CalendarService {
         jobId?: number | null;
     }): Promise<CalendarEvent>;
     static delete(id: number, companyId: number): Promise<CalendarEvent>;
+    /**
+     * Syncs a job's schedule with its calendar event
+     * This is called when a calendar event is dragged to update the job's schedule
+     */
+    static syncJobWithCalendarEvent(jobId: number, startTime?: Date, endTime?: Date): Promise<void>;
 }

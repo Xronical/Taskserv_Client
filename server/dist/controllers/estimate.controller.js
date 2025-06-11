@@ -28,6 +28,16 @@ const estimateSchema = zod_1.z.object({
 const statusUpdateSchema = zod_1.z.object({
     status: zod_1.z.nativeEnum(client_1.EstimateStatus)
 });
+// Schema for email data
+const emailSchema = zod_1.z.object({
+    to: zod_1.z.string().email(),
+    cc: zod_1.z.string().optional(),
+    bcc: zod_1.z.string().optional(),
+    subject: zod_1.z.string().min(1),
+    message: zod_1.z.string().min(1),
+    attachPdf: zod_1.z.boolean(),
+    sendCopy: zod_1.z.boolean()
+});
 class EstimateController {
     static async create(req, res) {
         try {
@@ -148,6 +158,41 @@ class EstimateController {
         catch (error) {
             const message = error instanceof Error ? error.message : 'An error occurred';
             res.status(500).json({ message });
+        }
+    }
+    static async generatePDF(req, res) {
+        try {
+            if (!req.companyId) {
+                return res.status(401).json({ message: 'Unauthorized' });
+            }
+            const pdfPath = await estimate_service_1.EstimateService.generatePDF(parseInt(req.params.id), req.companyId);
+            // Return the file for download
+            return res.download(pdfPath, `Estimate-${req.params.id}.pdf`, (err) => {
+                if (err) {
+                    console.error('Error sending PDF:', err);
+                }
+            });
+        }
+        catch (error) {
+            const message = error instanceof Error ? error.message : 'An error occurred';
+            res.status(500).json({ message });
+        }
+    }
+    static async sendEmail(req, res) {
+        try {
+            if (!req.companyId) {
+                return res.status(401).json({ message: 'Unauthorized' });
+            }
+            const validatedData = emailSchema.parse(req.body);
+            await estimate_service_1.EstimateService.sendEmail(parseInt(req.params.id), req.companyId, validatedData);
+            res.json({ message: 'Estimate sent successfully' });
+        }
+        catch (error) {
+            if (error instanceof zod_1.z.ZodError) {
+                return res.status(400).json({ errors: error.errors });
+            }
+            const message = error instanceof Error ? error.message : 'An error occurred';
+            res.status(400).json({ message });
         }
     }
 }

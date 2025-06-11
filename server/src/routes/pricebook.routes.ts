@@ -8,9 +8,7 @@ const router = Router();
 // Debug endpoint - available without authentication
 router.get('/debug', async (req: Request, res: Response) => {
   try {
-    const items = await prisma.pricebookItem.findMany({
-      include: { inventory: true }
-    });
+    const items = await prisma.pricebookItem.findMany();
     res.json({ 
       count: items.length,
       items 

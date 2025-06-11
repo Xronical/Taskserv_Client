@@ -53,14 +53,10 @@ export class PricebookService {
         { modelNumber: { contains: filters.search, mode: 'insensitive' } }
       ];
     }
-    
-    return this.prismaClient.pricebookItem.findMany({
+      return this.prismaClient.pricebookItem.findMany({
       where,
       orderBy: {
         name: 'asc'
-      },
-      include: {
-        inventory: true
       },
       take: limit
     });
@@ -80,11 +76,7 @@ export class PricebookService {
         isBookable: data.isBookable ?? false,
         isInventoried: data.isInventoried ?? false,
         isTaxable: data.isTaxable ?? true,
-        isActive: data.isActive ?? true,
-        companyId: data.companyId
-      },
-      include: {
-        inventory: true
+        isActive: data.isActive ?? true,        companyId: data.companyId
       }
     });
   }

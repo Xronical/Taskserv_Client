@@ -14,6 +14,8 @@ interface User {
   name: string;
   companyId: number;
   role: Role;
+  trackLocation: boolean;
+  profileImageUrl?: string;
 }
 
 interface AuthResponse {
@@ -33,6 +35,12 @@ export const useAuth = () => {
   useEffect(() => {
     const validateToken = () => {
       const token = localStorage.getItem('token');
+      const storedUser = localStorage.getItem('user');
+      
+      console.log('🔍 useAuth - validateToken called');
+      console.log('🔍 useAuth - token:', token ? 'exists' : 'missing');
+      console.log('🔍 useAuth - storedUser:', storedUser);
+      console.log('🔍 useAuth - current user state:', user);
       
       if (!token) {
         setIsAuthenticated(false);
@@ -54,7 +62,8 @@ export const useAuth = () => {
     };
 
     validateToken();
-  }, []);const login = useCallback(async (email: string, password: string) => {
+  }, []);
+  const login = useCallback(async (email: string, password: string) => {
     try {
       setLoading(true);
       setError(null);
@@ -108,7 +117,8 @@ export const useAuth = () => {
     setUser(null);
     setIsAuthenticated(false);
     console.log('User logged out');
-  }, []);  const register = useCallback(async (
+  }, []);
+  const register = useCallback(async (
     email: string,
     password: string,
     name: string,
@@ -146,13 +156,24 @@ export const useAuth = () => {
     } finally {
       setLoading(false);
     }
-  }, []);return {
+  }, []);  // Update user in local state and localStorage
+  const updateUser = useCallback((updatedUserData: Partial<User>) => {
+    if (user) {
+      const updatedUser = { ...user, ...updatedUserData };
+      setUser(updatedUser);
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      console.log('User context updated:', updatedUser);
+    }
+  }, [user]);
+
+  return {
     user,
     loading,
     error,
     login,
     logout,
     register,
+    updateUser,
     isAuthenticated
   };
 };

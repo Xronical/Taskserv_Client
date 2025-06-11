@@ -29,13 +29,9 @@ class PricebookService {
                 { modelNumber: { contains: filters.search, mode: 'insensitive' } }
             ];
         }
-        return this.prismaClient.pricebookItem.findMany({
-            where,
+        return this.prismaClient.pricebookItem.findMany({ where,
             orderBy: {
                 name: 'asc'
-            },
-            include: {
-                inventory: true
             }
         });
     }
@@ -67,13 +63,9 @@ class PricebookService {
         });
     }
     async findById(id, companyId) {
-        return this.prismaClient.pricebookItem.findFirst({
-            where: {
+        return this.prismaClient.pricebookItem.findFirst({ where: {
                 id,
                 companyId
-            },
-            include: {
-                inventory: true
             }
         });
     }

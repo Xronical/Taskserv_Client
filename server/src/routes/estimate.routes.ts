@@ -18,5 +18,7 @@ router.delete('/:id', EstimateController.delete as RequestHandler);
 // Additional routes
 router.post('/:id/convert', EstimateController.convertToJob as RequestHandler);
 router.get('/pricebook', EstimateController.getAvailablePricebookItems as RequestHandler);
+router.get('/:id/pdf', EstimateController.generatePDF as RequestHandler);
+router.post('/:id/email', EstimateController.sendEmail as RequestHandler);
 
 export default router;

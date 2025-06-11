@@ -113,8 +113,8 @@ const JobSourceModal: React.FC<JobSourceModalProps> = ({
       onClose={onClose}
       title={jobSource ? 'Edit Job Source' : 'Add Job Source'}
     >
-      <form onSubmit={handleSubmit}>
-        <div className="space-y-4">
+      <div className="p-6 bg-white rounded-lg shadow-md max-w-lg mx-auto">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700">Name</label>
             <Input
@@ -122,13 +122,9 @@ const JobSourceModal: React.FC<JobSourceModalProps> = ({
               name="name"
               value={formData.name}
               onChange={handleInputChange}
-              className="mt-1 w-full"
-              placeholder="Enter job source name"
-              isInvalid={!!errors.name}
-              errorMessage={errors.name}
+              className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
-          
           <div>
             <label className="block text-sm font-medium text-gray-700">Display Order</label>
             <Input
@@ -136,46 +132,37 @@ const JobSourceModal: React.FC<JobSourceModalProps> = ({
               name="displayOrder"
               value={formData.displayOrder}
               onChange={handleInputChange}
-              className="mt-1 w-full"
-              placeholder="Enter display order"
-              min={0}
+              className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
             />
-            <p className="mt-1 text-sm text-gray-500">Lower numbers appear first in lists</p>
+            <p className="text-xs text-gray-500 mt-1">Lower numbers appear first in lists</p>
           </div>
-          
           <div className="flex items-center">
-            <input
+            <Input
               type="checkbox"
-              id="isActive"
               name="isActive"
               checked={formData.isActive}
               onChange={handleInputChange}
               className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
             />
-            <label htmlFor="isActive" className="ml-2 block text-sm text-gray-900">
-              Active
-            </label>
+            <label className="ml-2 text-sm text-gray-700">Active</label>
           </div>
-        </div>
-        
-        <div className="mt-6 flex justify-end space-x-3">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isSubmitting}
-          >
-            {jobSource ? 'Update' : 'Create'}
-          </Button>
-        </div>
-      </form>
+          <div className="flex justify-end space-x-4 mt-6">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            >
+              {jobSource ? 'Update' : 'Create'}
+            </button>
+          </div>
+        </form>
+      </div>
     </Modal>
   );
 };

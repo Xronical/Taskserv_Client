@@ -393,7 +393,7 @@ export class PDFService {
     let y = doc.y + 40;
     
     // If we're close to the end of the page, start a new page
-    if (y > 700) {
+    if (y > 650) {
       doc.addPage();
       y = 50;
     }
@@ -406,9 +406,231 @@ export class PDFService {
     y += 20;
     
     doc
-      .fontSize(9)
+      .fontSize(10)
       .fillColor('#333333')
       .text(terms, 50, y, { width: 500 });
+  }
+
+  /**
+   * Generate a PDF estimate document
+   */
+  async generateEstimatePDF(estimateId: number): Promise<string> {
+    // Get estimate with all needed data
+    const estimate = await prisma.estimate.findUnique({
+      where: { id: estimateId },
+      include: {
+        client: true,
+        company: true,
+        items: {
+          include: {
+            pricebookItem: true,
+          }
+        }
+      }
+    });
+
+    if (!estimate) {
+      throw new Error('Estimate not found');
+    }
+
+    // Create the PDF
+    const doc = new PDFDocument({ margin: 50 });
+    
+    // Create a unique filename
+    const timestamp = new Date().getTime();
+    const uploadsDir = path.join(__dirname, '../../uploads');
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+    
+    const fileName = `estimate-${estimate.id}-${timestamp}.pdf`;
+    const filePath = path.join(uploadsDir, fileName);
+    
+    // Pipe the PDF to a file
+    const stream = fs.createWriteStream(filePath);
+    doc.pipe(stream);
+    
+    // Add the estimate content
+    this.addEstimateHeader(doc, estimate);
+    this.addClientInfo(doc, estimate);
+    this.addEstimateDetails(doc, estimate);
+    this.addEstimateItems(doc, estimate);
+    this.addEstimateTotals(doc, estimate);
+    
+    if (estimate.termsAndConditions) {
+      this.addTermsAndConditions(doc, estimate.termsAndConditions);
+    }
+    
+    // Finalize the PDF
+    doc.end();
+    
+    // Wait for the write to finish
+    return new Promise((resolve, reject) => {
+      stream.on('finish', () => resolve(filePath));
+      stream.on('error', reject);
+    });
+  }
+
+  /**
+   * Add the estimate header with company info and logo
+   */
+  private addEstimateHeader(doc: PDFKit.PDFDocument, estimate: any) {
+    const company = estimate.company;
+    
+    if (company.logoUrl) {
+      try {
+        const logoPath = path.join(__dirname, '../../uploads', path.basename(company.logoUrl));
+        if (fs.existsSync(logoPath)) {
+          doc.image(logoPath, 50, 45, { width: 100 });
+        }
+      } catch (error) {
+        console.error('Error adding logo to estimate:', error);
+      }
+    }
+    
+    // Company information - right aligned
+    doc
+      .fontSize(10)
+      .text(company.name, 400, 50, { align: 'right' })
+      .text(company.address || '', 400, 65, { align: 'right' })
+      .text(`${company.city || ''}, ${company.state || ''} ${company.zipCode || ''}`, 400, 80, { align: 'right' })
+      .text(`Phone: ${company.phone || ''}`, 400, 95, { align: 'right' })
+      .text(`Email: ${company.email || ''}`, 400, 110, { align: 'right' });
+      
+    // Estimate title
+    doc
+      .fontSize(24)
+      .fillColor('#333333')
+      .text('ESTIMATE', 50, 150)
+      .fontSize(14)
+      .fillColor('#333333')
+      .text(`Estimate #: ${estimate.id}`, 50, 180)
+      .text(`Date: ${new Date(estimate.createdAt).toLocaleDateString()}`, 50, 195);
+      
+    if (estimate.validUntil) {
+      doc.text(`Valid Until: ${new Date(estimate.validUntil).toLocaleDateString()}`, 50, 210);
+    }
+  }
+
+  /**
+   * Add estimate details
+   */
+  private addEstimateDetails(doc: PDFKit.PDFDocument, estimate: any) {
+    // Add estimate status
+    doc
+      .fontSize(14)
+      .fillColor('#333333')
+      .text('Status:', 350, 270)
+      .fontSize(12)
+      .fillColor('#333333')
+      .text(estimate.status, 400, 270);
+      
+    // Add total
+    doc
+      .fontSize(14)
+      .fillColor('#333333')
+      .text('Total:', 350, 290)
+      .fontSize(16)
+      .fillColor('#333333')
+      .text(`$${estimate.total.toFixed(2)}`, 400, 290);
+  }
+
+  /**
+   * Add estimate items table
+   */
+  private addEstimateItems(doc: PDFKit.PDFDocument, estimate: any) {
+    // Start position after customer info
+    const startY = 400;
+    let y = startY;
+    
+    // Table headers
+    doc
+      .fontSize(10)
+      .fillColor('#333333');
+      
+    doc.rect(50, y, 500, 20).fill('#333333');
+    
+    doc
+      .fillColor('#FFFFFF')
+      .text('Item', 60, y + 5)
+      .text('Description', 160, y + 5)
+      .text('Qty', 310, y + 5)
+      .text('Rate', 360, y + 5)
+      .text('Amount', 430, y + 5);
+      
+    y += 20;
+    
+    // Line items
+    doc.fillColor('#333333');
+    
+    estimate.items.forEach((item: any, i: number) => {
+      // If we're close to the end of the page, start a new page
+      if (y > 700) {
+        doc.addPage();
+        y = 50;
+      }
+      
+      // Alternate row colors for readability
+      if (i % 2 !== 0) {
+        doc.rect(50, y, 500, 20).fillColor('#F6F6F6').fill();
+      }
+      
+      const itemTotal = item.quantity * item.price * (1 + (item.tax / 100));
+      
+      doc
+        .fillColor('#333333')
+        .fontSize(9)
+        .text(item.name, 60, y + 5, { width: 90 })
+        .text(item.description || '', 160, y + 5, { width: 140 })
+        .text(item.quantity.toString(), 310, y + 5)
+        .text(`$${item.price.toFixed(2)}`, 360, y + 5)
+        .text(`$${itemTotal.toFixed(2)}`, 430, y + 5);
+        
+      y += 20;
+    });
+    
+    // Draw a line after the items
+    doc
+      .strokeColor('#AAAAAA')
+      .lineWidth(1)
+      .moveTo(50, y)
+      .lineTo(550, y)
+      .stroke();
+  }
+
+  /**
+   * Add estimate totals section
+   */
+  private addEstimateTotals(doc: PDFKit.PDFDocument, estimate: any) {
+    let y = doc.y + 20;
+    
+    // If we're close to the end of the page, start a new page
+    if (y > 700) {
+      doc.addPage();
+      y = 50;
+    }
+    
+    const subtotal = estimate.items.reduce((sum: number, item: any) => sum + (item.quantity * item.price), 0);
+    const tax = estimate.items.reduce((sum: number, item: any) => sum + (item.quantity * item.price * (item.tax / 100)), 0);
+    
+    doc
+      .fontSize(10)
+      .text('Subtotal:', 400, y)
+      .text(`$${subtotal.toFixed(2)}`, 480, y, { align: 'right' });
+      
+    y += 15;
+    
+    doc
+      .text('Tax:', 400, y)
+      .text(`$${tax.toFixed(2)}`, 480, y, { align: 'right' });
+      
+    y += 20;
+    
+    doc
+      .fontSize(12)
+      .fillColor('#333333')
+      .text('Total:', 400, y)
+      .text(`$${estimate.total.toFixed(2)}`, 480, y, { align: 'right' });
   }
 }
 

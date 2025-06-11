@@ -20,6 +20,7 @@ router.get('/invoices', asyncHandler(invoiceController.getInvoices));
 router.get('/invoices/:id', asyncHandler(invoiceController.getInvoiceById));
 router.post('/invoices/create-from-job', asyncHandler(invoiceController.createInvoiceFromJob));
 router.put('/invoices/:id', asyncHandler(invoiceController.updateInvoice));
+router.patch('/invoices/:id/status', asyncHandler(invoiceController.updateStatus));
 router.post('/invoices/:id/mark-sent', asyncHandler(invoiceController.markAsSent));
 router.post('/invoices/:id/email', asyncHandler(invoiceController.sendInvoiceEmail));
 router.delete('/invoices/:id', asyncHandler(invoiceController.deleteInvoice));

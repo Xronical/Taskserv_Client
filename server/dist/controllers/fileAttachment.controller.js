@@ -49,7 +49,71 @@ class FileAttachmentController {
             }
             // If file data was sent in JSON format
             const validatedData = fileAttachmentSchema.parse(Object.assign(Object.assign({}, req.body), { jobId }));
-            const attachment = await fileAttachment_service_1.FileAttachmentService.create(validatedData);
+            const attachment = await fileAttachment_service_1.FileAttachmentService.create({
+                fileUrl: validatedData.fileUrl,
+                fileName: validatedData.fileName || 'Untitled',
+                fileType: validatedData.fileType || 'application/octet-stream',
+                fileSize: validatedData.fileSize || 0,
+                jobId: validatedData.jobId,
+                uploadedBy: validatedData.uploadedBy
+            });
+            res.status(201).json(attachment);
+        }
+        catch (error) {
+            if (error instanceof zod_1.z.ZodError) {
+                return res.status(400).json({
+                    message: 'Validation error',
+                    errors: error.errors
+                });
+            }
+            const message = error instanceof Error ? error.message : 'An error occurred';
+            res.status(400).json({ message });
+        }
+    }
+    static async createByJobNumber(req, res) {
+        var _a;
+        try {
+            if (!req.companyId) {
+                return res.status(401).json({ message: 'Unauthorized' });
+            }
+            const jobNumber = parseInt(req.params.jobNumber);
+            if (isNaN(jobNumber)) {
+                return res.status(400).json({ message: 'Invalid job number' });
+            }
+            // Find the job by job number to get the database ID
+            const job = await job_service_1.JobService.findByJobNumber(jobNumber, req.companyId);
+            if (!job) {
+                return res.status(404).json({ message: 'Job not found or does not belong to company' });
+            }
+            // If files were uploaded via multer middleware
+            if (req.files && Array.isArray(req.files) && req.files.length > 0) {
+                // Handle file uploads
+                const uploadedFiles = req.files;
+                const attachments = [];
+                for (const file of uploadedFiles) {
+                    const fileData = {
+                        fileUrl: file.path, // The path where multer stored the file
+                        fileName: file.originalname,
+                        fileType: file.mimetype,
+                        fileSize: file.size,
+                        jobId: job.id,
+                        uploadedBy: ((_a = req.user) === null || _a === void 0 ? void 0 : _a.name) || 'System'
+                    };
+                    const attachment = await fileAttachment_service_1.FileAttachmentService.create(fileData);
+                    attachments.push(attachment);
+                }
+                return res.status(201).json(attachments);
+            }
+            // If file data was sent in JSON format
+            const validatedData = fileAttachmentSchema.parse(Object.assign(Object.assign({}, req.body), { jobId: job.id }));
+            const attachment = await fileAttachment_service_1.FileAttachmentService.create({
+                fileUrl: validatedData.fileUrl,
+                fileName: validatedData.fileName || 'Untitled',
+                fileType: validatedData.fileType || 'application/octet-stream',
+                fileSize: validatedData.fileSize || 0,
+                jobId: validatedData.jobId,
+                uploadedBy: validatedData.uploadedBy
+            });
             res.status(201).json(attachment);
         }
         catch (error) {
@@ -78,6 +142,28 @@ class FileAttachmentController {
                 return res.status(404).json({ message: 'Job not found or does not belong to company' });
             }
             const attachments = await fileAttachment_service_1.FileAttachmentService.findAllByJobId(jobId);
+            res.json(attachments);
+        }
+        catch (error) {
+            const message = error instanceof Error ? error.message : 'An error occurred';
+            res.status(500).json({ message });
+        }
+    }
+    static async findAllByJobNumber(req, res) {
+        try {
+            if (!req.companyId) {
+                return res.status(401).json({ message: 'Unauthorized' });
+            }
+            const jobNumber = parseInt(req.params.jobNumber);
+            if (isNaN(jobNumber)) {
+                return res.status(400).json({ message: 'Invalid job number' });
+            }
+            // Find the job by job number to get the database ID
+            const job = await job_service_1.JobService.findByJobNumber(jobNumber, req.companyId);
+            if (!job) {
+                return res.status(404).json({ message: 'Job not found or does not belong to company' });
+            }
+            const attachments = await fileAttachment_service_1.FileAttachmentService.findAllByJobId(job.id);
             res.json(attachments);
         }
         catch (error) {

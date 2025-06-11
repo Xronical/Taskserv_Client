@@ -42,12 +42,20 @@ interface Invoice {
   }[];
 }
 
-// Status color mappings for UI badges
+// Enhanced status color mappings for modern UI badges
 const statusColors: Record<PaymentStatus, string> = {
-  'Paid': 'bg-green-100 text-green-800',
-  'Pending': 'bg-yellow-100 text-yellow-800',
-  'Overdue': 'bg-red-100 text-red-800',
-  'Cancelled': 'bg-gray-100 text-gray-800'
+  'Paid': 'bg-gradient-to-r from-emerald-50 to-green-50 text-emerald-700 border border-emerald-200 shadow-sm',
+  'Pending': 'bg-gradient-to-r from-amber-50 to-yellow-50 text-amber-700 border border-amber-200 shadow-sm',
+  'Overdue': 'bg-gradient-to-r from-red-50 to-rose-50 text-red-700 border border-red-200 shadow-sm',
+  'Cancelled': 'bg-gradient-to-r from-slate-50 to-gray-50 text-slate-600 border border-slate-200 shadow-sm'
+};
+
+// Status icons for enhanced visual feedback
+const statusIcons: Record<PaymentStatus, string> = {
+  'Paid': '✅',
+  'Pending': '⏳',
+  'Overdue': '🔴',
+  'Cancelled': '❌'
 };
 
 // Pagination options
@@ -537,8 +545,7 @@ const InvoicesPage: React.FC = () => {
 
   // Summary data
   const summary = calculateSummary();
-
-  // Column definitions for the table
+  // Column definitions for the enhanced table
   const columns = [
     { 
       header: "Invoice #",
@@ -551,11 +558,11 @@ const InvoicesPage: React.FC = () => {
               e.stopPropagation();
               toggleInvoiceSelection(invoice.id);
             }}
-            className="form-checkbox h-4 w-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 mr-2"
+            className="form-checkbox h-4 w-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 mr-3 transition-colors duration-200"
           />
           <Link 
             to={`/invoices/${invoice.id}`}
-            className="font-medium text-blue-600 hover:text-blue-800"
+            className="font-semibold text-blue-600 hover:text-blue-800 transition-colors duration-200 text-sm"
             onClick={(e) => e.stopPropagation()}
           >
             {formatInvoiceId(invoice.id)}
@@ -569,13 +576,13 @@ const InvoicesPage: React.FC = () => {
         <div>
           <Link 
             to={`/clients/${invoice.client.id}`}
-            className="font-medium text-gray-900 hover:text-gray-600"
+            className="font-medium text-slate-900 hover:text-blue-600 transition-colors duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {invoice.client?.name || 'N/A'}
           </Link>
           {invoice.client?.email && (
-            <div className="text-sm text-gray-500 truncate max-w-xs">{invoice.client.email}</div>
+            <div className="text-sm text-slate-500 truncate max-w-xs mt-1">{invoice.client.email}</div>
           )}
         </div>
       )
@@ -583,42 +590,54 @@ const InvoicesPage: React.FC = () => {
     { 
       header: 'Created', 
       accessor: (invoice: Invoice) => (
-        <div className="text-sm">{formatDate(invoice.issuedAt)}</div>
+        <div className="text-sm font-medium text-slate-700">{formatDate(invoice.issuedAt)}</div>
       )
     },
     { 
       header: 'Subtotal', 
       accessor: (invoice: Invoice) => (
-        <div className="text-right font-medium">{formatCurrency(invoice.subtotal || 0)}</div>
+        <div className="text-right font-semibold text-slate-900">{formatCurrency(invoice.subtotal || 0)}</div>
       )
     },
     { 
       header: 'Tax', 
       accessor: (invoice: Invoice) => (
-        <div className="text-right">{formatCurrency(invoice.tax || 0)}</div>
+        <div className="text-right font-medium text-slate-600">{formatCurrency(invoice.tax || 0)}</div>
       )
     },
     { 
       header: 'Total', 
       accessor: (invoice: Invoice) => (
-        <div className="text-right font-medium">{formatCurrency(invoice.total)}</div>
+        <div className="text-right font-bold text-lg text-slate-900">{formatCurrency(invoice.total)}</div>
       )
-    },
-    { 
+    },    { 
       header: 'Due', 
       accessor: (invoice: Invoice) => (
-        <div className="text-right font-medium text-red-600">{formatCurrency(invoice.balance)}</div>
+        <div className="text-right">
+          {invoice.balance <= 0 ? (
+            <span className="font-bold text-green-600">Paid</span>
+          ) : (
+            <>
+              <span className="font-bold text-red-600">{formatCurrency(invoice.balance)}</span>
+              <div className="text-xs text-red-500 mt-1">Outstanding</div>
+            </>
+          )}
+        </div>
       )
     },
     { 
       header: 'Status', 
       accessor: (invoice: Invoice) => (
         <div>
-          <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[invoice.status]}`}>
+          <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold ${statusColors[invoice.status]}`}>
+            <span className="mr-1.5">{statusIcons[invoice.status]}</span>
             {invoice.status}
           </span>
           {invoice.sentAt && (invoice.status === 'Paid' || invoice.status === 'Pending') && (
-            <div className="text-xs text-gray-500 mt-1">
+            <div className="text-xs text-slate-500 mt-2 flex items-center">
+              <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
               Sent: {formatDate(invoice.sentAt)}
             </div>
           )}
@@ -632,13 +651,21 @@ const InvoicesPage: React.FC = () => {
           {invoice.job ? (
             <Link 
               to={`/jobs/${invoice.job.id}`} 
-              className="text-blue-600 hover:underline"
+              className="inline-flex items-center text-blue-600 hover:text-blue-800 font-medium transition-colors duration-200"
               onClick={(e) => e.stopPropagation()}
             >
+              <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m8 0H8m8 0v2a2 2 0 01-2 2H10a2 2 0 01-2-2V6" />
+              </svg>
               {formatJobReference(invoice.job)}
             </Link>
           ) : (
-            <span className="text-gray-500">No job</span>
+            <span className="inline-flex items-center text-slate-400 text-sm">
+              <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+              </svg>
+              No job
+            </span>
           )}
         </div>
       )
@@ -646,7 +673,7 @@ const InvoicesPage: React.FC = () => {
     {
       header: 'Actions',
       accessor: (invoice: Invoice) => (
-        <div className="flex space-x-2">
+        <div className="flex items-center gap-2">
           <Button
             onClick={(e) => {
               e.stopPropagation();
@@ -654,7 +681,11 @@ const InvoicesPage: React.FC = () => {
             }}
             variant="secondary"
             size="sm"
+            className="bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 shadow-sm"
           >
+            <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
             Edit
           </Button>
           <Button
@@ -664,322 +695,475 @@ const InvoicesPage: React.FC = () => {
             }}
             variant="danger"
             size="sm"
+            className="bg-red-50 text-red-700 border-red-200 hover:bg-red-100 shadow-sm"
           >
+            <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
             Delete
           </Button>
         </div>
       )
     }
-  ];
-
-  return (
-    <div className="p-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Invoices</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Manage your invoices and payments
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2 mt-4 md:mt-0">
-          {selectedInvoices.length > 0 && (
-            <div className="relative" ref={actionsDropdownRef}>
-              <Button 
-                variant="secondary"
-                onClick={() => setIsActionsOpen(!isActionsOpen)}
-              >
-                Actions ({selectedInvoices.length})
-              </Button>
-              
-              {isActionsOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-10 py-1 border border-gray-200">
-                  <button
-                    className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                    onClick={() => {
-                      handleSendInvoices();
-                      setIsActionsOpen(false);
-                    }}
-                  >
-                    Send Invoice
-                  </button>
-                  <button
-                    className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                    onClick={() => {
-                      handleSendReminders();
-                      setIsActionsOpen(false);
-                    }}
-                  >
-                    Send Reminder
-                  </button>
-                  <button
-                    className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                    onClick={() => {
-                      handleMarkAsPaid();
-                      setIsActionsOpen(false);
-                    }}
-                  >
-                    Mark as Paid
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-          
-          <Button 
-            variant="secondary"
-            onClick={exportToCSV}
-          >
-            Export CSV
-          </Button>
-          
-          <Button
-            onClick={() => setIsModalOpen(true)}
-          >
-            <div className="flex items-center">
-              <svg
-                className="w-4 h-4 mr-2"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
+  ];  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+      <div className="p-6">
+        {/* Enhanced Header Section */}
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div className="flex items-center space-x-4">
+            <div className="h-12 w-12 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              New Invoice
             </div>
-          </Button>
-        </div>
-      </div>
-      
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-lg shadow p-4">
-          <h3 className="text-sm font-medium text-gray-500">Total Due</h3>
-          <p className="text-2xl font-bold text-red-600 mt-1">{formatCurrency(summary.totalDue)}</p>
+            <div>
+              <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
+                Invoices
+              </h1>
+              <p className="mt-1 text-slate-600">
+                Manage your invoices and track payments with ease
+              </p>
+            </div>
+          </div>
+          
+          <div className="flex flex-wrap gap-3 mt-6 lg:mt-0">
+            {selectedInvoices.length > 0 && (
+              <div className="relative" ref={actionsDropdownRef}>
+                <Button 
+                  variant="secondary"
+                  onClick={() => setIsActionsOpen(!isActionsOpen)}
+                  className="bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 shadow-sm"
+                >
+                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  Actions ({selectedInvoices.length})
+                </Button>
+                
+                {isActionsOpen && (
+                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl z-20 py-2 border border-slate-200 backdrop-blur-sm">
+                    <button
+                      className="flex items-center w-full text-left px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 transition-colors duration-150"
+                      onClick={() => {
+                        handleSendInvoices();
+                        setIsActionsOpen(false);
+                      }}
+                    >
+                      <svg className="w-4 h-4 mr-3 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                      </svg>
+                      Send Invoice
+                    </button>
+                    <button
+                      className="flex items-center w-full text-left px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 transition-colors duration-150"
+                      onClick={() => {
+                        handleSendReminders();
+                        setIsActionsOpen(false);
+                      }}
+                    >
+                      <svg className="w-4 h-4 mr-3 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      Send Reminder
+                    </button>
+                    <button
+                      className="flex items-center w-full text-left px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 transition-colors duration-150"
+                      onClick={() => {
+                        handleMarkAsPaid();
+                        setIsActionsOpen(false);
+                      }}
+                    >
+                      <svg className="w-4 h-4 mr-3 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      Mark as Paid
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+            
+            <Button 
+              variant="secondary"
+              onClick={exportToCSV}
+              className="bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 shadow-sm"
+            >
+              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Export CSV
+            </Button>
+          </div>
+        </div>      
+      {/* Enhanced Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="bg-gradient-to-br from-red-50 to-red-100 rounded-2xl shadow-sm border border-red-200 p-6 hover:shadow-md transition-shadow duration-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-medium text-red-600 uppercase tracking-wide">Total Due</h3>
+              <p className="text-3xl font-bold text-red-700 mt-2">{formatCurrency(summary.totalDue)}</p>
+            </div>
+            <div className="h-12 w-12 bg-red-200 rounded-xl flex items-center justify-center">
+              <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
+              </svg>
+            </div>
+          </div>
         </div>
         
-        <div className="bg-white rounded-lg shadow p-4">
-          <h3 className="text-sm font-medium text-gray-500">Total Overdue</h3>
-          <p className="text-2xl font-bold text-red-700 mt-1">{formatCurrency(summary.totalOverdue)}</p>
+        <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-2xl shadow-sm border border-orange-200 p-6 hover:shadow-md transition-shadow duration-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-medium text-orange-600 uppercase tracking-wide">Total Overdue</h3>
+              <p className="text-3xl font-bold text-orange-700 mt-2">{formatCurrency(summary.totalOverdue)}</p>
+            </div>
+            <div className="h-12 w-12 bg-orange-200 rounded-xl flex items-center justify-center">
+              <svg className="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+          </div>
         </div>
         
-        <div className="bg-white rounded-lg shadow p-4">
-          <h3 className="text-sm font-medium text-gray-500">Pending Invoices</h3>
-          <p className="text-2xl font-bold text-blue-600 mt-1">{summary.pendingCount}</p>
+        <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl shadow-sm border border-blue-200 p-6 hover:shadow-md transition-shadow duration-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-medium text-blue-600 uppercase tracking-wide">Pending Invoices</h3>
+              <p className="text-3xl font-bold text-blue-700 mt-2">{summary.pendingCount}</p>
+            </div>
+            <div className="h-12 w-12 bg-blue-200 rounded-xl flex items-center justify-center">
+              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+            </div>
+          </div>
         </div>
         
-        <div className="bg-white rounded-lg shadow p-4">
-          <h3 className="text-sm font-medium text-gray-500">Jobs Need Invoices</h3>
-          <p className="text-2xl font-bold text-orange-500 mt-1">{summary.jobsNeedingInvoices}</p>
+        <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-2xl shadow-sm border border-emerald-200 p-6 hover:shadow-md transition-shadow duration-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-medium text-emerald-600 uppercase tracking-wide">Jobs Need Invoices</h3>
+              <p className="text-3xl font-bold text-emerald-700 mt-2">{summary.jobsNeedingInvoices}</p>
+            </div>
+            <div className="h-12 w-12 bg-emerald-200 rounded-xl flex items-center justify-center">
+              <svg className="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              </svg>
+            </div>
+          </div>
         </div>
-      </div>
-
-      {error && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-600 rounded-md">
-          {error}
+      </div>      {error && (
+        <div className="mb-6 p-4 bg-gradient-to-r from-red-50 to-red-100 border border-red-200 text-red-700 rounded-2xl shadow-sm">
+          <div className="flex items-center">
+            <svg className="w-5 h-5 mr-2 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            {error}
+          </div>
         </div>
       )}
       
-      {/* Filters */}
-      <div className="mb-6 bg-white rounded-lg shadow p-4">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="flex-grow">
-            <Input
-              placeholder="Search invoices..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full"
-            />
+      {/* Enhanced Filters */}
+      <div className="mb-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div className="flex flex-col lg:flex-row gap-6 items-center">
+          <div className="flex-grow w-full lg:w-auto">
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg className="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+              <Input
+                placeholder="Search invoices, clients, or jobs..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 pr-4 py-3 w-full border-slate-300 rounded-xl focus:border-blue-500 focus:ring-blue-500 bg-slate-50 hover:bg-white transition-colors duration-200"
+              />
+            </div>
           </div>
           
-          <div className="flex flex-col md:flex-row gap-2 md:gap-4">
-            <select
-              className="form-select rounded-md border-gray-300 py-2 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-              value={activeStatus}
-              onChange={(e) => setActiveStatus(e.target.value as PaymentStatus | 'All')}
-            >
-              <option value="All">All Statuses</option>
-              <option value="Paid">Paid</option>
-              <option value="Pending">Pending</option>
-              <option value="Overdue">Overdue</option>
-              <option value="Cancelled">Cancelled</option>
-            </select>
+          <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
+            <div className="relative">
+              <select
+                className="appearance-none bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:bg-white transition-colors duration-200 min-w-[140px]"
+                value={activeStatus}
+                onChange={(e) => setActiveStatus(e.target.value as PaymentStatus | 'All')}
+              >
+                <option value="All">All Statuses</option>
+                <option value="Paid">✅ Paid</option>
+                <option value="Pending">⏳ Pending</option>
+                <option value="Overdue">🔴 Overdue</option>
+                <option value="Cancelled">❌ Cancelled</option>
+              </select>
+              <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
             
-            <select
-              className="form-select rounded-md border-gray-300 py-2 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-              value={activeDateFilter}
-              onChange={(e) => setActiveDateFilter(e.target.value as DateFilter)}
-            >
-              {Object.values(DateFilter).map(filter => (
-                <option key={filter} value={filter}>{filter}</option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                className="appearance-none bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:bg-white transition-colors duration-200 min-w-[140px]"
+                value={activeDateFilter}
+                onChange={(e) => setActiveDateFilter(e.target.value as DateFilter)}
+              >
+                {Object.values(DateFilter).map(filter => (
+                  <option key={filter} value={filter}>{filter}</option>
+                ))}
+              </select>
+              <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-      
-      {/* Table */}
-      <Card>
+      </div>      
+      {/* Enhanced Table */}
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-gray-500">Loading invoices...</div>
-        ) : filteredInvoices.length === 0 ? (
-          <div className="text-center py-12">
-            <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            <h3 className="mt-2 text-sm font-medium text-gray-900">No invoices found</h3>
-            <p className="mt-1 text-sm text-gray-500">
-              {searchTerm || activeStatus !== 'All' || activeDateFilter !== DateFilter.AllTime
-                ? 'Try adjusting your search or filters'
-                : 'Get started by creating a new invoice'}
-            </p>
-            <div className="mt-6">
-              <Button
-                onClick={() => setIsModalOpen(true)}
-              >
-                Create Invoice
-              </Button>
+          <div className="p-12 text-center">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4">
+              <svg className="animate-spin w-8 h-8 text-blue-600" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
             </div>
+            <p className="text-slate-600 font-medium">Loading invoices...</p>
+            <p className="text-sm text-slate-400 mt-1">Please wait while we fetch your data</p>
+          </div>
+        ) : filteredInvoices.length === 0 ? (
+          <div className="text-center py-16">
+            <div className="inline-flex items-center justify-center w-20 h-20 bg-slate-100 rounded-full mb-6">
+              <svg className="w-10 h-10 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <h3 className="text-xl font-semibold text-slate-900 mb-2">No invoices found</h3>
+            <p className="text-slate-500 mb-8 max-w-md mx-auto">
+              {searchTerm || activeStatus !== 'All' || activeDateFilter !== DateFilter.AllTime
+                ? 'Try adjusting your search filters to find what you\'re looking for'
+                : 'Start by creating your first invoice to track payments and manage your business'}
+            </p>
           </div>
         ) : (
-          <Table
-            columns={columns}
-            data={getCurrentInvoices()}
-            onRowClick={(invoice) => {
-              // Navigate to invoice details page
-              window.location.href = `/invoices/${invoice.id}`;
-            }}
-            isLoading={loading}
-          />
+          <div className="overflow-x-auto">
+            <Table
+              columns={columns}
+              data={getCurrentInvoices()}
+              onRowClick={(invoice) => {
+                window.location.href = `/invoices/${invoice.id}`;
+              }}
+              isLoading={loading}
+            />
+          </div>
         )}
-      </Card>
-      
-      {/* Pagination */}
+      </div>      
+      {/* Enhanced Pagination */}
       {!loading && filteredInvoices.length > 0 && (
-        <div className="mt-4 flex flex-col md:flex-row items-center justify-between">
-          <div className="mb-4 md:mb-0">
-            <span className="text-sm text-gray-700">
-              Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, filteredInvoices.length)} of {filteredInvoices.length} invoices
-            </span>
-          </div>
-          
-          <div className="flex items-center space-x-2">
-            <select
-              value={itemsPerPage}
-              onChange={(e) => setItemsPerPage(Number(e.target.value) as PaginationOption)}
-              className="form-select rounded-md border-gray-300 py-1 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-            >
-              {paginationOptions.map(option => (
-                <option key={option} value={option}>
-                  {option} per page
-                </option>
-              ))}
-            </select>
+        <div className="mt-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-4">
+            <div className="text-sm text-slate-600">
+              <span className="font-medium">
+                Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, filteredInvoices.length)}
+              </span>
+              <span className="text-slate-400 mx-1">of</span>
+              <span className="font-medium text-slate-900">{filteredInvoices.length}</span>
+              <span className="text-slate-400 ml-1">invoices</span>
+            </div>
             
-            <div className="flex">
-              <button
-                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                disabled={currentPage === 1}
-                className="px-3 py-1 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Previous
-              </button>
-              <button
-                onClick={() => setCurrentPage(prev => Math.min(prev + 1, Math.ceil(filteredInvoices.length / itemsPerPage)))}
-                disabled={currentPage >= Math.ceil(filteredInvoices.length / itemsPerPage)}
-                className="px-3 py-1 rounded-r-md border border-gray-300 border-l-0 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Next
-              </button>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-slate-600">Show:</span>
+                <select
+                  value={itemsPerPage}
+                  onChange={(e) => setItemsPerPage(Number(e.target.value) as PaginationOption)}
+                  className="appearance-none bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:bg-white transition-colors duration-200"
+                >
+                  {paginationOptions.map(option => (
+                    <option key={option} value={option}>
+                      {option} per page
+                    </option>
+                  ))}
+                </select>
+              </div>
+              
+              <div className="flex items-center bg-slate-50 rounded-lg border border-slate-300 overflow-hidden">
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1}
+                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 flex items-center gap-1"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                  </svg>
+                  Previous
+                </button>
+                
+                <div className="px-4 py-2 text-sm font-medium text-slate-900 bg-white border-x border-slate-300">
+                  Page {currentPage} of {Math.ceil(filteredInvoices.length / itemsPerPage)}
+                </div>
+                
+                <button
+                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, Math.ceil(filteredInvoices.length / itemsPerPage)))}
+                  disabled={currentPage >= Math.ceil(filteredInvoices.length / itemsPerPage)}
+                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 flex items-center gap-1"
+                >
+                  Next
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
-      
-      {/* Create Invoice Modal (simplified for now) */}
+        </div>      )}      
+      {/* Enhanced Create Invoice Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold">Create New Invoice</h2>
-              <button 
-                className="text-gray-500 hover:text-gray-700"
-                onClick={() => setIsModalOpen(false)}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+        <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-gradient-to-r from-blue-50 to-indigo-50 px-8 py-6 border-b border-slate-200 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <div className="flex items-center space-x-3">
+                  <div className="h-10 w-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold text-slate-900">Create New Invoice</h2>
+                    <p className="text-sm text-slate-600 mt-1">Generate a professional invoice for your client</p>
+                  </div>
+                </div>
+                <button 
+                  className="text-slate-400 hover:text-slate-600 transition-colors duration-200 p-2 hover:bg-slate-100 rounded-xl"
+                  onClick={() => setIsModalOpen(false)}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
             </div>
             
-            <form onSubmit={handleSubmit}>
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Client*
-                </label>
-                <select
-                  name="clientId"
-                  required
-                  className="w-full form-select rounded-md border-gray-300 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="">Select a client</option>
-                  {/* Client options would be dynamically loaded here */}
-                </select>
+            <form onSubmit={handleSubmit} className="p-8 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Client <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      name="clientId"
+                      required
+                      className="w-full appearance-none bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 pr-10 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:bg-white transition-colors duration-200"
+                    >
+                      <option value="">Select a client</option>
+                      {/* Client options would be dynamically loaded here */}
+                    </select>
+                    <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                      <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Related Job <span className="text-slate-400">(optional)</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      name="jobId"
+                      className="w-full appearance-none bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 pr-10 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:bg-white transition-colors duration-200"
+                    >
+                      <option value="">None</option>
+                      {/* Job options would be dynamically loaded here */}
+                    </select>
+                    <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                      <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
               </div>
               
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Related Job (optional)
-                </label>
-                <select
-                  name="jobId"
-                  className="w-full form-select rounded-md border-gray-300 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="">None</option>
-                  {/* Job options would be dynamically loaded here */}
-                </select>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Subtotal <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <span className="text-slate-500 text-lg">$</span>
+                    </div>
+                    <Input
+                      type="number"
+                      name="subtotal"
+                      required
+                      placeholder="0.00"
+                      className="pl-8"
+                      min="0"
+                      step="0.01"
+                    />
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Tax Amount <span className="text-slate-400">(optional)</span>
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <span className="text-slate-500 text-lg">$</span>
+                    </div>
+                    <Input
+                      type="number"
+                      name="tax"
+                      placeholder="0.00"
+                      className="pl-8"
+                      min="0"
+                      step="0.01"
+                    />
+                  </div>
+                </div>
               </div>
               
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Subtotal*
-                </label>
-                <Input
-                  type="number"
-                  name="subtotal"
-                  required
-                  placeholder="Enter subtotal amount"
-                  className="w-full"
-                  min="0"
-                  step="0.01"
-                />
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-200">
+                <div className="flex items-center text-blue-700">
+                  <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <p className="text-sm font-medium">
+                    The invoice will be automatically numbered and dated. You can add line items and customize details after creation.
+                  </p>
+                </div>
               </div>
-                <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Tax
-                </label>
-                <Input
-                  type="number"
-                  name="tax"
-                  placeholder="Enter tax amount"
-                  className="w-full"
-                  min="0"
-                  step="0.01"
-                />
-              </div>
-                <div className="flex justify-end space-x-3">
+              
+              <div className="flex justify-end space-x-4 pt-6 border-t border-slate-200">
                 <Button 
                   variant="secondary" 
                   type="button"
                   onClick={() => setIsModalOpen(false)}
+                  className="px-6 py-3"
                 >
+                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
                   Cancel
                 </Button>
-                <Button type="submit">
+                <Button 
+                  type="submit"
+                  className="px-8 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg"
+                >
+                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
                   Create Invoice
                 </Button>
               </div>
@@ -987,6 +1171,7 @@ const InvoicesPage: React.FC = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

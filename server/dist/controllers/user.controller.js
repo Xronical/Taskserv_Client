@@ -100,5 +100,109 @@ class UserController {
             });
         }
     }
+    static async getUserById(req, res) {
+        var _a, _b;
+        try {
+            const userId = parseInt(req.params.id);
+            // Allow access if the user is an admin or is accessing their own profile
+            if (((_a = req.user) === null || _a === void 0 ? void 0 : _a.role) !== 'Admin' && ((_b = req.user) === null || _b === void 0 ? void 0 : _b.id) !== userId) {
+                return res.status(403).json({
+                    status: 'error',
+                    message: 'You do not have permission to view this user profile',
+                });
+            }
+            const user = await user_service_1.UserService.findById(userId, req.companyId);
+            if (!user) {
+                return res.status(404).json({
+                    status: 'error',
+                    message: 'User not found',
+                });
+            }
+            res.json({
+                status: 'success',
+                data: user,
+            });
+        }
+        catch (error) {
+            console.error('Error fetching user:', error);
+            res.status(500).json({
+                status: 'error',
+                message: 'Failed to fetch user',
+            });
+        }
+    }
+    static async updateUser(req, res) {
+        var _a, _b, _c;
+        try {
+            const userId = parseInt(req.params.id);
+            // Allow access if the user is an admin or is updating their own profile
+            if (((_a = req.user) === null || _a === void 0 ? void 0 : _a.role) !== 'Admin' && ((_b = req.user) === null || _b === void 0 ? void 0 : _b.id) !== userId) {
+                return res.status(403).json({
+                    status: 'error',
+                    message: 'You do not have permission to update this user profile',
+                });
+            }
+            // If updating role and not an admin, block the request
+            if (req.body.role && ((_c = req.user) === null || _c === void 0 ? void 0 : _c.role) !== 'Admin') {
+                return res.status(403).json({
+                    status: 'error',
+                    message: 'Only administrators can change user roles',
+                });
+            }
+            const updatedUser = await user_service_1.UserService.updateUser(userId, req.companyId, req.body);
+            res.json({
+                status: 'success',
+                data: updatedUser,
+                message: 'User updated successfully',
+            });
+        }
+        catch (error) {
+            console.error('Error updating user:', error);
+            res.status(500).json({
+                status: 'error',
+                message: 'Failed to update user',
+            });
+        }
+    }
+    static async toggleUserStatus(req, res) {
+        var _a, _b;
+        try {
+            // Only Admin users can toggle user status
+            if (((_a = req.user) === null || _a === void 0 ? void 0 : _a.role) !== 'Admin') {
+                return res.status(403).json({
+                    status: 'error',
+                    message: 'Only Admin users can activate or deactivate users',
+                });
+            }
+            const userId = parseInt(req.params.id);
+            const activate = req.body.active === true;
+            if (userId === ((_b = req.user) === null || _b === void 0 ? void 0 : _b.id)) {
+                return res.status(400).json({
+                    status: 'error',
+                    message: 'Cannot modify your own account status',
+                });
+            }
+            let user;
+            if (activate) {
+                // This would need to be implemented in UserService
+                user = await user_service_1.UserService.activateUser(userId, req.companyId);
+            }
+            else {
+                user = await user_service_1.UserService.deactivateUser(userId, req.companyId);
+            }
+            res.json({
+                status: 'success',
+                data: user,
+                message: `User ${activate ? 'activated' : 'deactivated'} successfully`,
+            });
+        }
+        catch (error) {
+            console.error('Error toggling user status:', error);
+            res.status(500).json({
+                status: 'error',
+                message: 'Failed to update user status',
+            });
+        }
+    }
 }
 exports.UserController = UserController;

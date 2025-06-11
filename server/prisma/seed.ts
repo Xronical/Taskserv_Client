@@ -31,7 +31,7 @@ enum PaymentMethod {
   ACH = 'ACH',
   Cash = 'Cash',
   Check = 'Check',
-  WorkizPay = 'WorkizPay'
+  TaskServPay = 'TaskServPay'
 }
 
 const prisma = new PrismaClient();
@@ -95,9 +95,7 @@ async function main() {
       id: dispatcher.id,
       email: dispatcher.email,
       role: dispatcher.role
-    }));
-
-    // Create test clients
+    }));    // Create test clients
     const clients = await Promise.all([
       prisma.client.create({
         data: {
@@ -105,7 +103,8 @@ async function main() {
           email: 'contact@acme.example.com',
           phone: '(555) 123-4567',
           address: '123 Business Ave, Suite 100',
-          companyId: company.id
+          companyId: company.id,
+          clientNumber: 1
         }
       }),
       prisma.client.create({
@@ -114,7 +113,8 @@ async function main() {
           email: 'info@techsolutions.example.com',
           phone: '(555) 987-6543',
           address: '456 Innovation Dr',
-          companyId: company.id
+          companyId: company.id,
+          clientNumber: 2
         }
       }),
       prisma.client.create({
@@ -123,7 +123,8 @@ async function main() {
           email: 'support@global.example.com',
           phone: '(555) 555-5555',
           address: '789 Enterprise Way',
-          companyId: company.id
+          companyId: company.id,
+          clientNumber: 3
         }
       })
     ]);
@@ -218,7 +219,6 @@ async function main() {
       companyId: company.id
     }
   });
-
   const jobs = await Promise.all([
       prisma.job.create({
         data: {
@@ -229,24 +229,28 @@ async function main() {
           companyId: company.id,
           jobTypeId: jobTypes[0].id,
           userId: technician.id,
-          taxRateId: defaultTaxRate.id
+          taxRateId: defaultTaxRate.id,
+          jobNumber: 1
         }
       }),
       prisma.job.create({
         data: {
           title: 'New System Installation',
-          description: 'Install and configure new system',          status: 'Pending',
+          description: 'Install and configure new system',
+          status: 'Pending',
           scheduledAt: new Date(Date.now() + 86400000), // Tomorrow
           clientId: clients[1].id,
           companyId: company.id,
           jobTypeId: jobTypes[1].id,
           taxRateId: defaultTaxRate.id,
-          userId: technician.id
+          userId: technician.id,
+          jobNumber: 2
         }
       }),
       // Job from approved estimate
       prisma.job.create({
-        data: {          title: estimates[2].title,
+        data: {
+          title: estimates[2].title,
           description: estimates[2].description || undefined,
           status: 'Submitted',
           clientId: clients[2].id,
@@ -254,18 +258,21 @@ async function main() {
           jobTypeId: jobTypes[1].id,
           userId: technician.id,
           estimateId: estimates[2].id,
-          taxRateId: defaultTaxRate.id
+          taxRateId: defaultTaxRate.id,
+          jobNumber: 3
         }
       }),
       prisma.job.create({
-        data: {          title: 'Emergency Repair',
+        data: {
+          title: 'Emergency Repair',
           description: 'Urgent system repair needed',
           status: 'InProgress',
           clientId: clients[0].id,
           companyId: company.id,
           jobTypeId: jobTypes[2].id,
           userId: technician.id,
-          taxRateId: defaultTaxRate.id
+          taxRateId: defaultTaxRate.id,
+          jobNumber: 4
         }
       }),
       prisma.job.create({
@@ -277,9 +284,10 @@ async function main() {
           companyId: company.id,
           jobTypeId: jobTypes[3].id,
           userId: technician.id,
-          taxRateId: defaultTaxRate.id
+          taxRateId: defaultTaxRate.id,
+          jobNumber: 5
         }
-      })    ]);
+      })]);
     console.log(green('✓ Created test jobs:'), yellow(jobs.map(j => j.title)));
 
     // Create default tax rates

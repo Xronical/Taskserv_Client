@@ -16,3 +16,4 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 Object.defineProperty(exports, "__esModule", { value: true });
 __exportStar(require("./not-found-error"), exports);
 __exportStar(require("./bad-request-error"), exports);
+__exportStar(require("./errorHandler"), exports);

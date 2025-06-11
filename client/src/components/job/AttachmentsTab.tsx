@@ -11,7 +11,7 @@ import { APIError } from '../../utils/apiTypes';
 import { Attachment } from '../../types';
 
 interface AttachmentsTabProps {
-  jobId: string;
+  jobNumber: string;
   attachments: Attachment[];
   isLoadingAttachments: boolean;
   isUploading: boolean;
@@ -27,7 +27,7 @@ interface AttachmentsTabProps {
 }
 
 const AttachmentsTab: React.FC<AttachmentsTabProps> = ({
-  jobId,
+  jobNumber,
   attachments,
   isLoadingAttachments,
   isUploading,
@@ -63,7 +63,7 @@ const AttachmentsTab: React.FC<AttachmentsTabProps> = ({
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
-    if (!files || files.length === 0 || !jobId) return;
+    if (!files || files.length === 0 || !jobNumber) return;
     
     setIsUploading(true);
     
@@ -73,7 +73,7 @@ const AttachmentsTab: React.FC<AttachmentsTabProps> = ({
         formData.append('files', file);
       });
       
-      const response = await api.post(`/jobs/${jobId}/attachments`, formData, {
+      const response = await api.post(`/jobs/number/${jobNumber}/attachments`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       

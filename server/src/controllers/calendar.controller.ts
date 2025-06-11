@@ -75,7 +75,6 @@ export class CalendarController {
       res.status(500).json({ message });
     }
   }
-
   static async update(req: RequestWithCompany, res: Response) {
     try {
       if (!req.companyId) {
@@ -85,7 +84,9 @@ export class CalendarController {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
         return res.status(400).json({ message: 'Invalid event ID' });
-      }      const validatedData = calendarEventSchema.partial().parse(req.body);
+      }
+      
+      const validatedData = calendarEventSchema.partial().parse(req.body);
       
       // Create a clean updateData object with proper date conversions
       const updateData: {
@@ -105,13 +106,33 @@ export class CalendarController {
       if (validatedData.startTime) updateData.startTime = new Date(validatedData.startTime);
       if (validatedData.endTime) updateData.endTime = new Date(validatedData.endTime);
 
+      // Validate dates
+      if (updateData.startTime && updateData.endTime && updateData.startTime > updateData.endTime) {
+        return res.status(400).json({ message: 'Start time cannot be after end time' });
+      }
+
       const event = await CalendarService.update(id, req.companyId, updateData);
-      res.json(event);
+      
+      // Include a flag indicating if this was a job-related event for the client to show appropriate feedback
+      res.json({
+        ...event,
+        _meta: {
+          isJobEvent: !!event.jobId
+        }
+      });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ errors: error.errors });
       }
+      
+      console.error('Error updating calendar event:', error);
       const message = error instanceof Error ? error.message : 'An error occurred';
+      
+      // Send appropriate status code based on error
+      if (message.includes('not found')) {
+        return res.status(404).json({ message });
+      }
+      
       res.status(400).json({ message });
     }
   }
